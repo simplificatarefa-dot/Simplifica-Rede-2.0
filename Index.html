@@ -1,0 +1,495 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080B12">
+<title>Simplifica Rede 2.0</title>
+
+<style>
+:root {
+  --azul: #1677E8;
+  --azul-claro: #2990FF;
+  --preto: #080B12;
+  --painel: #111722;
+  --painel2: #182231;
+  --borda: #273447;
+  --branco: #FFFFFF;
+  --cinza: #AAB6C5;
+  --vermelho: #F04444;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--preto);
+  color: var(--branco);
+  font-family: Arial, sans-serif;
+  min-height: 100vh;
+}
+
+header {
+  padding: 22px 18px;
+  background: #0D1420;
+  border-bottom: 2px solid var(--azul);
+}
+
+.topo {
+  max-width: 650px;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.logo {
+  width: 57px;
+  height: 57px;
+  flex-shrink: 0;
+}
+
+.titulo h1 {
+  margin: 0;
+  font-size: 23px;
+  letter-spacing: .2px;
+}
+
+.titulo p {
+  color: var(--cinza);
+  font-size: 12px;
+  margin: 6px 0 0;
+  line-height: 1.4;
+}
+
+main {
+  width: 100%;
+  max-width: 650px;
+  padding: 22px 17px;
+  margin: auto;
+}
+
+.card {
+  background: var(--painel);
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  padding: 19px;
+  margin-bottom: 17px;
+}
+
+h2 {
+  font-size: 18px;
+  margin: 0 0 8px;
+}
+
+.descricao {
+  font-size: 13px;
+  color: var(--cinza);
+  margin: 0 0 17px;
+  line-height: 1.5;
+}
+
+input {
+  width: 100%;
+  padding: 16px;
+  border-radius: 9px;
+  border: 1px solid #394A60;
+  background: #080E18;
+  color: white;
+  font-size: 16px;
+  outline: none;
+}
+
+input:focus {
+  border-color: var(--azul-claro);
+  box-shadow: 0 0 0 2px #1677E833;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  border-radius: 9px;
+  font-size: 15px;
+  font-weight: bold;
+  padding: 14px;
+}
+
+.botao-buscar {
+  width: 100%;
+  background: var(--azul);
+  color: white;
+  margin-top: 12px;
+}
+
+.botao-buscar:active {
+  background: #0D5FC0;
+}
+
+.botao-buscar:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.historico-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 13px;
+}
+
+.contador {
+  font-size: 12px;
+  color: var(--cinza);
+}
+
+.lista-historico {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.item-historico {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--painel2);
+  border: 1px solid var(--borda);
+  padding: 11px 12px;
+  border-radius: 9px;
+}
+
+.numero-historico {
+  color: white;
+  font-size: 14px;
+  font-weight: bold;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.botao-repetir {
+  background: transparent;
+  color: var(--azul-claro);
+  padding: 7px;
+  font-size: 13px;
+}
+
+.botao-excluir {
+  background: transparent;
+  color: var(--vermelho);
+  font-size: 23px;
+  line-height: 1;
+  padding: 4px 8px;
+}
+
+.vazio {
+  text-align: center;
+  color: #8794A5;
+  font-size: 13px;
+  padding: 18px 5px;
+}
+
+.resultado {
+  display: none;
+  margin-top: 17px;
+  padding: 15px;
+  border-radius: 10px;
+  background: #101E30;
+  border: 1px solid var(--azul);
+}
+
+.resultado h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.resultado p {
+  color: var(--cinza);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.acoes {
+  display: flex;
+  gap: 10px;
+  margin-top: 13px;
+}
+
+.acoes button {
+  flex: 1;
+  background: var(--azul);
+  color: white;
+}
+
+.acoes button:disabled {
+  background: #354255;
+  color: #AAB6C5;
+  cursor: not-allowed;
+}
+
+.mensagem {
+  font-size: 13px;
+  color: var(--cinza);
+  margin-top: 12px;
+  line-height: 1.5;
+}
+
+footer {
+  text-align: center;
+  color: #8491A2;
+  font-size: 12px;
+  padding: 22px 10px 30px;
+  border-top: 1px solid #202A38;
+  margin-top: 12px;
+}
+
+footer strong {
+  color: var(--azul-claro);
+  font-weight: normal;
+}
+
+@media (max-width: 380px) {
+  .titulo h1 { font-size: 20px; }
+  .logo { width: 49px; height: 49px; }
+  .acoes { flex-direction: column; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="topo">
+
+    <svg class="logo" viewBox="0 0 100 100"
+         xmlns="http://www.w3.org/2000/svg">
+      <circle cx="50" cy="50" r="43"
+        fill="none" stroke="#1677E8" stroke-width="5"/>
+      <circle cx="50" cy="50" r="34"
+        fill="none" stroke="#2990FF" stroke-width="1.8"
+        stroke-dasharray="3 5"/>
+      <path d="M50 8 L55 39 L50 50 L45 39 Z"
+        fill="#FFFFFF"/>
+      <path d="M50 92 L45 61 L50 50 L55 61 Z"
+        fill="#1677E8"/>
+      <path d="M57 24 L35 55 L48 55 L42 77 L68 43 L54 43 Z"
+        fill="#FFFFFF" stroke="#1677E8" stroke-width="1.5"
+        stroke-linejoin="round"/>
+      <circle cx="50" cy="50" r="4" fill="#1677E8"/>
+    </svg>
+
+    <div class="titulo">
+      <h1>Simplifica Rede 2.0</h1>
+      <p>Localização e consulta de dispositivos da rede de distribuição de energia elétrica</p>
+    </div>
+
+  </div>
+</header>
+
+<main>
+
+  <section class="card">
+    <h2>Buscar dispositivo</h2>
+    <p class="descricao">
+      Digite o número operativo do equipamento que deseja localizar.
+    </p>
+
+    <input
+      id="numeroBusca"
+      type="search"
+      placeholder="Número do equipamento"
+      autocomplete="off"
+    >
+
+    <button class="botao-buscar" id="botaoBuscar"
+      onclick="buscarDispositivo()">
+      BUSCAR DISPOSITIVO
+    </button>
+
+    <div class="resultado" id="resultado">
+      <h3 id="resultadoTitulo"></h3>
+      <p id="resultadoTexto"></p>
+
+      <div class="acoes">
+        <button id="botaoLocalizar" disabled
+          onclick="localizarDispositivo()">
+          LOCALIZAR
+        </button>
+
+        <button id="botaoNavegar" disabled
+          onclick="navegarDispositivo()">
+          NAVEGAR
+        </button>
+      </div>
+    </div>
+
+    <div class="mensagem" id="mensagem"></div>
+  </section>
+
+  <section class="card">
+    <div class="historico-topo">
+      <h2>Últimas pesquisas</h2>
+      <span class="contador" id="contador">0/10</span>
+    </div>
+
+    <div class="lista-historico" id="listaHistorico">
+      <div class="vazio">
+        Nenhuma pesquisa realizada.
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Simplifica Rede - <strong>by Sanderson Rian</strong>
+</footer>
+
+<script>
+const CHAVE_HISTORICO = "simplifica_rede_historico";
+const LIMITE_HISTORICO = 10;
+
+let dispositivoAtual = null;
+
+function lerHistorico() {
+  try {
+    return JSON.parse(
+      localStorage.getItem(CHAVE_HISTORICO) || "[]"
+    );
+  } catch {
+    return [];
+  }
+}
+
+function salvarHistorico(lista) {
+  localStorage.setItem(
+    CHAVE_HISTORICO,
+    JSON.stringify(lista)
+  );
+}
+
+function atualizarHistorico() {
+  const lista = lerHistorico();
+  const area = document.getElementById("listaHistorico");
+  const contador = document.getElementById("contador");
+
+  contador.textContent = lista.length + "/10";
+  area.innerHTML = "";
+
+  if (lista.length === 0) {
+    area.innerHTML =
+      '<div class="vazio">Nenhuma pesquisa realizada.</div>';
+    return;
+  }
+
+  lista.forEach((numero, indice) => {
+    const item = document.createElement("div");
+    item.className = "item-historico";
+
+    const texto = document.createElement("span");
+    texto.className = "numero-historico";
+    texto.textContent = numero;
+
+    const repetir = document.createElement("button");
+    repetir.className = "botao-repetir";
+    repetir.textContent = "Pesquisar";
+    repetir.onclick = () => {
+      document.getElementById("numeroBusca").value = numero;
+      buscarDispositivo();
+    };
+
+    const excluir = document.createElement("button");
+    excluir.className = "botao-excluir";
+    excluir.textContent = "×";
+    excluir.title = "Excluir do histórico";
+    excluir.setAttribute("aria-label", "Excluir pesquisa " + numero);
+    excluir.onclick = () => excluirHistorico(numero);
+
+    item.append(texto, repetir, excluir);
+    area.appendChild(item);
+  });
+}
+
+function adicionarHistorico(numero) {
+  let lista = lerHistorico();
+
+  lista = lista.filter(item => item !== numero);
+  lista.unshift(numero);
+  lista = lista.slice(0, LIMITE_HISTORICO);
+
+  salvarHistorico(lista);
+  atualizarHistorico();
+}
+
+function excluirHistorico(numero) {
+  const lista = lerHistorico().filter(
+    item => item !== numero
+  );
+
+  salvarHistorico(lista);
+  atualizarHistorico();
+}
+
+function buscarDispositivo() {
+  const campo = document.getElementById("numeroBusca");
+  const numero = campo.value.trim();
+  const mensagem = document.getElementById("mensagem");
+  const resultado = document.getElementById("resultado");
+
+  if (!numero) {
+    mensagem.textContent = "Digite o número do equipamento.";
+    campo.focus();
+    return;
+  }
+
+  adicionarHistorico(numero);
+
+  dispositivoAtual = null;
+  resultado.style.display = "block";
+
+  document.getElementById("resultadoTitulo").textContent =
+    "Pesquisa: " + numero;
+
+  document.getElementById("resultadoTexto").textContent =
+    "A tela está pronta. Na próxima etapa vamos conectar a busca ao banco de dados do Supabase para localizar o equipamento e recuperar suas coordenadas.";
+
+  document.getElementById("botaoLocalizar").disabled = true;
+  document.getElementById("botaoNavegar").disabled = true;
+
+  mensagem.textContent =
+    "Número adicionado ao histórico de pesquisas.";
+}
+
+function localizarDispositivo() {
+  if (!dispositivoAtual) return;
+
+  // Será conectado ao mapa do alimentador na próxima etapa.
+}
+
+function navegarDispositivo() {
+  if (!dispositivoAtual) return;
+
+  const latitude = dispositivoAtual.latitude;
+  const longitude = dispositivoAtual.longitude;
+
+  const destino = encodeURIComponent(
+    latitude + "," + longitude
+  );
+
+  window.open(
+    "https://www.google.com/maps/dir/?api=1&destination=" + destino,
+    "_blank"
+  );
+}
+
+document.getElementById("numeroBusca")
+  .addEventListener("keydown", event => {
+    if (event.key === "Enter") buscarDispositivo();
+  });
+
+atualizarHistorico();
+</script>
+
+</body>
+</html>
