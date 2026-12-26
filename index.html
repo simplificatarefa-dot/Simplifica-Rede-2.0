@@ -347,6 +347,33 @@ footer strong {
   <button onclick="entrarSistema()">
     ENTRAR
   </button>
+  <div id="areaPrimeiroAcesso" style="display:none;">
+
+  <p class="descricao">
+    Primeiro acesso! Crie sua senha de 4 dígitos.
+  </p>
+
+  <input
+    id="novoPin"
+    type="password"
+    inputmode="numeric"
+    maxlength="4"
+    placeholder="Crie seu PIN"
+  >
+
+  <input
+    id="confirmarPin"
+    type="password"
+    inputmode="numeric"
+    maxlength="4"
+    placeholder="Confirme seu PIN"
+  >
+
+  <button onclick="criarPinPrimeiroAcesso()">
+    CADASTRAR SENHA
+  </button>
+
+</div>
 <button onclick="abrirCadastro()" class="botao-secundario">
   INSCREVER-SE
 </button>
