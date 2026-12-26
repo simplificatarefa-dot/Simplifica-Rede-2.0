@@ -968,7 +968,7 @@ async function carregarRenovacoes() {
       return;
     }
 
-    data.dados.forEach(usuario => {
+    data.dados.forEach(pedido => {
       const item = document.createElement("div");
       item.className = "item-historico";
 
@@ -976,30 +976,32 @@ async function carregarRenovacoes() {
       dados.className = "numero-historico";
 
       dados.textContent =
-        usuario.nome + " | Matrícula: " + usuario.matricula;
+        (pedido.usuario?.nome || "Nome não encontrado") +
+        " | Matrícula: " +
+        (pedido.usuario?.matricula || "Não encontrada");
 
       const aprovar = document.createElement("button");
       aprovar.textContent = "APROVAR";
       aprovar.style.color = "#35C878";
       aprovar.onclick = () =>
-        decidirRenovacao(usuario.id, "aprovar");
+        decidirRenovacao(pedido.id, "aprovar");
 
       const negar = document.createElement("button");
       negar.textContent = "NEGAR";
       negar.style.color = "#F04444";
       negar.onclick = () =>
-        decidirRenovacao(usuario.id, "negar");
+        decidirRenovacao(pedido.id, "negar");
 
       item.append(dados, aprovar, negar);
       lista.appendChild(item);
     });
 
   } catch (erro) {
-    console.error(erro);
-    lista.textContent =
-      "Erro ao carregar pedidos. Verifique seu acesso administrativo.";
+    console.error("Erro ao carregar renovações:", erro);
+    lista.textContent = "Erro ao carregar pedidos de recuperação.";
   }
 }
+
 
 async function decidirCadastro(id, decisao) {
   if (!confirm("Deseja realmente " + decisao + " este cadastro?")) return;
