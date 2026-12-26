@@ -492,11 +492,66 @@ async function entrarSistema() {
     document.getElementById("telaLogin").style.display = "none";
     document.getElementById("conteudoApp").style.display = "block";
 
-  } catch (erro) {
+    } catch (erro) {
     console.error(erro);
     mensagem.textContent = "Não foi possível entrar. Confira os dados e tente novamente.";
   }
 }
+
+function abrirCadastro() {
+  document.getElementById("telaLogin").style.display = "none";
+  document.getElementById("telaCadastro").style.display = "block";
+}
+
+function voltarLogin() {
+  document.getElementById("telaCadastro").style.display = "none";
+  document.getElementById("telaLogin").style.display = "block";
+}
+
+async function enviarCadastro() {
+  const nome = document.getElementById("cadastroNome").value.trim();
+  const matricula = document.getElementById("cadastroMatricula").value.trim();
+  const telefone = document.getElementById("cadastroTelefone").value.trim();
+  const mensagem = document.getElementById("mensagemCadastro");
+
+  if (!nome || !matricula || !telefone) {
+    mensagem.textContent = "Preencha todos os campos.";
+    return;
+  }
+
+  mensagem.textContent = "Enviando inscrição...";
+
+  try {
+    const resposta = await fetch(
+      SUPABASE_URL + "/functions/v1/usuarios-app",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_KEY
+        },
+        body: JSON.stringify({ nome, matricula, telefone })
+      }
+    );
+
+    const dados = await resposta.json();
+
+    if (!resposta.ok) {
+      throw new Error(dados.erro || "Não foi possível enviar.");
+    }
+
+    mensagem.textContent = "Inscrição enviada! Aguarde a aprovação do administrador.";
+
+    document.getElementById("cadastroNome").value = "";
+    document.getElementById("cadastroMatricula").value = "";
+    document.getElementById("cadastroTelefone").value = "";
+
+  } catch (erro) {
+    console.error(erro);
+    mensagem.textContent = erro.message || "Erro ao enviar inscrição.";
+  }
+}
+
 const CHAVE_HISTORICO = "simplifica_rede_historico";
 const LIMITE_HISTORICO = 10;
 
