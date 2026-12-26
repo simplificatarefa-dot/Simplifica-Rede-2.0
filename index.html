@@ -350,7 +350,20 @@ footer strong {
   <div class="login-mensagem" id="mensagemLogin"></div>
 </section>
 <main id="conteudoApp">
+<section class="card" id="areaAdmin">
+  <h2>Área administrativa</h2>
+  <p class="descricao">
+    Gerencie os pedidos de cadastro dos usuários.
+  </p>
 
+  <button class="botao-buscar" onclick="carregarCadastros()">
+    ATUALIZAR CADASTROS
+  </button>
+
+  <div id="listaCadastros" class="mensagem">
+    Carregue os cadastros pendentes.
+  </div>
+</section>
   <section class="card">
     <h2>Buscar dispositivo</h2>
     <p class="descricao">
@@ -602,7 +615,90 @@ document.getElementById("numeroBusca")
   .addEventListener("keydown", event => {
     if (event.key === "Enter") buscarDispositivo();
   });
+async function carregarCadastros() {
+  const lista = document.getElementById("listaCadastros");
+  lista.textContent = "Carregando cadastros...";
 
+  try {
+    const { data, error } = await supabaseClient.functions.invoke(
+      "admin-usuarios",
+      {
+        body: { acao: "listar_cadastros" }
+      }
+    );
+
+    if (error) throw error;
+    if (!data || !Array.isArray(data.dados)) {
+      throw new Error("Resposta inválida.");
+    }
+
+    lista.innerHTML = "";
+
+    if (data.dados.length === 0) {
+      lista.textContent = "Não existem cadastros pendentes.";
+      return;
+    }
+
+    data.dados.forEach(usuario => {
+      const item = document.createElement("div");
+      item.className = "item-historico";
+
+      const dados = document.createElement("div");
+      dados.className = "numero-historico";
+      dados.textContent =
+        usuario.nome + " | Matrícula: " + usuario.matricula +
+        " | Telefone: " + usuario.telefone;
+
+      const aprovar = document.createElement("button");
+      aprovar.textContent = "Aprovar";
+      aprovar.style.color = "#35C878";
+      aprovar.onclick = () =>
+        decidirCadastro(usuario.id, "aprovar");
+
+      const negar = document.createElement("button");
+      negar.textContent = "Negar";
+      negar.style.color = "#F04444";
+      negar.onclick = () =>
+        decidirCadastro(usuario.id, "negar");
+
+      item.append(dados, aprovar, negar);
+      lista.appendChild(item);
+    });
+
+  } catch (erro) {
+    console.error(erro);
+    lista.textContent = "Erro ao carregar. Verifique seu acesso administrativo.";
+  }
+}
+
+async function decidirCadastro(id, decisao) {
+  if (!confirm("Deseja realmente " + decisao + " este cadastro?")) return;
+
+  try {
+    const { data, error } = await supabaseClient.functions.invoke(
+      "admin-usuarios",
+      {
+        body: {
+          acao: "decidir_cadastro",
+          id,
+          decisao
+        }
+      }
+    );
+
+    if (error) throw error;
+    if (!data?.sucesso) {
+      throw new Error(data?.erro || "Não foi possível concluir.");
+    }
+
+    alert("Cadastro atualizado com sucesso.");
+    carregarCadastros();
+
+  } catch (erro) {
+    console.error(erro);
+    alert("Erro ao atualizar cadastro.");
+  }
+}
 atualizarHistorico();
 </script>
 
