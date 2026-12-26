@@ -254,7 +254,43 @@ footer strong {
   .logo { width: 49px; height: 49px; }
   .acoes { flex-direction: column; }
 }
+  /* TELA DE LOGIN */
+.login-area {
+  max-width: 430px;
+  margin: 35px auto;
+  padding: 22px;
+  background: var(--painel);
+  border: 1px solid var(--borda);
+  border-top: 3px solid var(--azul);
+  border-radius: 14px;
+}
+
+.login-area h2 {
+  margin-bottom: 10px;
+}
+
+.login-area input {
+  margin-bottom: 12px;
+}
+
+.login-area button {
+  width: 100%;
+  background: var(--azul);
+  color: white;
+}
+
+.login-mensagem {
+  color: var(--cinza);
+  font-size: 13px;
+  margin-top: 12px;
+  line-height: 1.5;
+}
+
+#conteudoApp {
+  display: none;
+}
 </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 
 <body>
@@ -286,8 +322,34 @@ footer strong {
 
   </div>
 </header>
+<section class="login-area" id="telaLogin">
+  <h2>Acesso ao Simplifica Rede</h2>
 
-<main>
+  <p class="descricao">
+    Entre com sua matrícula e senha de acesso.
+  </p>
+
+  <input
+    id="matriculaLogin"
+    type="text"
+    placeholder="Matrícula"
+    autocomplete="username"
+  >
+
+  <input
+    id="senhaLogin"
+    type="password"
+    placeholder="Senha"
+    autocomplete="current-password"
+  >
+
+  <button onclick="entrarSistema()">
+    ENTRAR
+  </button>
+
+  <div class="login-mensagem" id="mensagemLogin"></div>
+</section>
+<main id="conteudoApp">
 
   <section class="card">
     <h2>Buscar dispositivo</h2>
@@ -347,6 +409,59 @@ footer strong {
 </footer>
 
 <script>
+  const SUPABASE_URL = "https://hwxfsfcoyfvzxlncwmuf.supabase.co";
+
+const SUPABASE_KEY = "sb_publishable_07QVWX0TacuRbrA_sIlN7g__nF_Ygog";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+async function entrarSistema() {
+  const matricula = document.getElementById("matriculaLogin").value.trim();
+  const senha = document.getElementById("senhaLogin").value;
+  const mensagem = document.getElementById("mensagemLogin");
+
+  if (!matricula || !senha) {
+    mensagem.textContent = "Informe a matrícula e a senha.";
+    return;
+  }
+
+  mensagem.textContent = "Verificando acesso...";
+
+  try {
+    const { data, error } = await supabaseClient.functions.invoke(
+      "auth-usuarios",
+      {
+        body: {
+          acao: "login_admin",
+          matricula,
+          senha
+        }
+      }
+    );
+
+    if (error) throw error;
+    if (!data?.sucesso || !data?.sessao) {
+      throw new Error(data?.erro || "Acesso não autorizado.");
+    }
+
+    const { error: sessaoErro } = await supabaseClient.auth.setSession({
+      access_token: data.sessao.access_token,
+      refresh_token: data.sessao.refresh_token
+    });
+
+    if (sessaoErro) throw sessaoErro;
+
+    document.getElementById("telaLogin").style.display = "none";
+    document.getElementById("conteudoApp").style.display = "block";
+
+  } catch (erro) {
+    console.error(erro);
+    mensagem.textContent = "Não foi possível entrar. Confira os dados e tente novamente.";
+  }
+}
 const CHAVE_HISTORICO = "simplifica_rede_historico";
 const LIMITE_HISTORICO = 10;
 
