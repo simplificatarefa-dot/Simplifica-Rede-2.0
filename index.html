@@ -526,7 +526,46 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
+async function restaurarSessao() {
+  try {
+    const { data: sessaoData, error: sessaoErro } =
+      await supabaseClient.auth.getSession();
 
+    if (sessaoErro) throw sessaoErro;
+
+    if (!sessaoData.session) {
+      return;
+    }
+
+    const { data, error } =
+      await supabaseClient.functions.invoke("auth-usuarios", {
+        body: {
+          acao: "verificar_sessao"
+        }
+      });
+
+    if (error) throw error;
+
+    if (!data?.sucesso) {
+      throw new Error("Sessão sem autorização.");
+    }
+
+    document.getElementById("telaLogin").style.display = "none";
+    document.getElementById("conteudoApp").style.display = "block";
+
+    const areaAdm = document.getElementById("areaAdmin");
+
+    if (areaAdm) {
+      areaAdm.style.display =
+        data.administrador === true ? "block" : "none";
+    }
+
+  } catch (erro) {
+    console.error("Erro ao restaurar sessão:", erro);
+    await supabaseClient.auth.signOut();
+  }
+}
+  
 async function entrarSistema() {
   const matricula = document.getElementById("matriculaLogin").value.trim();
   const senha = document.getElementById("senhaLogin").value;
