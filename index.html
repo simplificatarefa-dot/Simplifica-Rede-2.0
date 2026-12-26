@@ -666,6 +666,11 @@ async function entrarSistema() {
 
     document.getElementById("telaLogin").style.display = "none";
     document.getElementById("conteudoApp").style.display = "block";
+    const botaoInstalar = document.getElementById("instalarAppBtn");
+
+if (botaoInstalar && instalacaoPendente) {
+  botaoInstalar.style.display = "inline-block";
+}
 
     const areaAdm = document.getElementById("areaAdmin");
 
