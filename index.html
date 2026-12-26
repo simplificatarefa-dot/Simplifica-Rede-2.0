@@ -634,6 +634,30 @@ if (areaAdm) {
   }
 }
 
+async function sairSistema() {
+  try {
+    const { error } = await supabaseClient.auth.signOut();
+
+    if (error) throw error;
+
+    document.getElementById("conteudoApp").style.display = "none";
+    document.getElementById("telaLogin").style.display = "block";
+
+    const areaAdm = document.getElementById("areaAdmin");
+
+    if (areaAdm) {
+      areaAdm.style.display = "none";
+    }
+
+    document.getElementById("senhaLogin").value = "";
+    document.getElementById("mensagemLogin").textContent = "";
+
+  } catch (erro) {
+    console.error("Erro ao sair:", erro);
+    alert("Não foi possível encerrar a sessão. Tente novamente.");
+  }
+}
+  
 async function criarPinPrimeiroAcesso() {
   const matricula = document.getElementById("matriculaLogin").value.trim();
   const pin = document.getElementById("novoPin").value;
