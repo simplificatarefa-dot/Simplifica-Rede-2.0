@@ -943,6 +943,64 @@ async function carregarCadastros() {
   }
 }
 
+async function carregarRenovacoes() {
+  const lista = document.getElementById("listaRenovacoes");
+  lista.textContent = "Carregando pedidos de recuperação...";
+
+  try {
+    const { data, error } = await supabaseClient.functions.invoke(
+      "admin-usuarios",
+      {
+        body: { acao: "listar_renovacoes" }
+      }
+    );
+
+    if (error) throw error;
+
+    if (!data || !Array.isArray(data.dados)) {
+      throw new Error("Resposta inválida.");
+    }
+
+    lista.innerHTML = "";
+
+    if (data.dados.length === 0) {
+      lista.textContent = "Não existem pedidos de recuperação pendentes.";
+      return;
+    }
+
+    data.dados.forEach(usuario => {
+      const item = document.createElement("div");
+      item.className = "item-historico";
+
+      const dados = document.createElement("div");
+      dados.className = "numero-historico";
+
+      dados.textContent =
+        usuario.nome + " | Matrícula: " + usuario.matricula;
+
+      const aprovar = document.createElement("button");
+      aprovar.textContent = "APROVAR";
+      aprovar.style.color = "#35C878";
+      aprovar.onclick = () =>
+        decidirRenovacao(usuario.id, "aprovar");
+
+      const negar = document.createElement("button");
+      negar.textContent = "NEGAR";
+      negar.style.color = "#F04444";
+      negar.onclick = () =>
+        decidirRenovacao(usuario.id, "negar");
+
+      item.append(dados, aprovar, negar);
+      lista.appendChild(item);
+    });
+
+  } catch (erro) {
+    console.error(erro);
+    lista.textContent =
+      "Erro ao carregar pedidos. Verifique seu acesso administrativo.";
+  }
+}
+
 async function decidirCadastro(id, decisao) {
   if (!confirm("Deseja realmente " + decisao + " este cadastro?")) return;
 
