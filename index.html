@@ -346,9 +346,31 @@ footer strong {
   <button onclick="entrarSistema()">
     ENTRAR
   </button>
-
+<button onclick="abrirCadastro()" class="botao-secundario">
+  INSCREVER-SE
+</button>
   <div class="login-mensagem" id="mensagemLogin"></div>
 </section>
+  <section class="login-area" id="telaCadastro" style="display:none;">
+  <h2>Inscrição de usuário</h2>
+  <p class="descricao">
+    Preencha seus dados para solicitar acesso.
+  </p>
+
+  <input id="cadastroNome" type="text" placeholder="Nome completo">
+
+  <input id="cadastroMatricula" type="text" placeholder="Matrícula">
+
+  <input id="cadastroTelefone" type="tel" placeholder="Telefone">
+
+  <button onclick="enviarCadastro()">ENVIAR INSCRIÇÃO</button>
+
+  <button onclick="voltarLogin()" class="botao-secundario">
+    VOLTAR
+  </button>
+
+  <div class="login-mensagem" id="mensagemCadastro"></div>
+  </section>
 <main id="conteudoApp">
 <section class="card" id="areaAdmin">
   <h2>Área administrativa</h2>
