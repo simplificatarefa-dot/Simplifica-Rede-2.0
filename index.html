@@ -542,6 +542,31 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
+
+  let instalacaoPendente = null;
+
+window.addEventListener("beforeinstallprompt", (evento) => {
+  evento.preventDefault();
+  instalacaoPendente = evento;
+
+  const botao = document.getElementById("instalarAppBtn");
+
+  if (botao && document.getElementById("conteudoApp").style.display !== "none") {
+    botao.style.display = "inline-block";
+  }
+});
+
+async function instalarAplicativo() {
+  if (!instalacaoPendente) return;
+
+  instalacaoPendente.prompt();
+
+  await instalacaoPendente.userChoice;
+
+  instalacaoPendente = null;
+
+  document.getElementById("instalarAppBtn").style.display = "none";
+}
 async function restaurarSessao() {
   try {
     const { data: sessaoData, error: sessaoErro } =
