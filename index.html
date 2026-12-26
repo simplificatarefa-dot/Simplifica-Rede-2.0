@@ -485,20 +485,28 @@ async function entrarSistema() {
   const matricula = document.getElementById("matriculaLogin").value.trim();
   const senha = document.getElementById("senhaLogin").value;
   const mensagem = document.getElementById("mensagemLogin");
+  const primeiroAcesso = document.getElementById("areaPrimeiroAcesso");
 
-  if (!matricula || !senha) {
-    mensagem.textContent = "Informe a matrícula e a senha.";
+  mensagem.textContent = "";
+  primeiroAcesso.style.display = "none";
+
+  if (!matricula) {
+    mensagem.textContent = "Informe sua matrícula.";
     return;
   }
 
   mensagem.textContent = "Verificando acesso...";
 
   try {
+    const acao = matricula === "001"
+      ? "login_admin"
+      : "login_funcionario";
+
     const { data, error } = await supabaseClient.functions.invoke(
       "auth-usuarios",
       {
         body: {
-          acao: "login_admin",
+          acao,
           matricula,
           senha
         }
@@ -506,6 +514,14 @@ async function entrarSistema() {
     );
 
     if (error) throw error;
+
+    if (data?.primeiro_acesso) {
+      mensagem.textContent = "Primeiro acesso autorizado. Crie seu PIN.";
+      primeiroAcesso.style.display = "block";
+      document.getElementById("senhaLogin").value = "";
+      return;
+    }
+
     if (!data?.sucesso || !data?.sessao) {
       throw new Error(data?.erro || "Acesso não autorizado.");
     }
@@ -520,11 +536,66 @@ async function entrarSistema() {
     document.getElementById("telaLogin").style.display = "none";
     document.getElementById("conteudoApp").style.display = "block";
 
-    } catch (erro) {
+    if (data.administrador === true) {
+      const areaAdm = document.getElementById("areaAdmin");
+      if (areaAdm) areaAdm.style.display = "block";
+    }
+
+  } catch (erro) {
     console.error(erro);
     mensagem.textContent = "Não foi possível entrar. Confira os dados e tente novamente.";
   }
 }
+
+async function criarPinPrimeiroAcesso() {
+  const matricula = document.getElementById("matriculaLogin").value.trim();
+  const pin = document.getElementById("novoPin").value;
+  const confirmar = document.getElementById("confirmarPin").value;
+  const mensagem = document.getElementById("mensagemLogin");
+
+  if (!/^\d{4}$/.test(pin)) {
+    mensagem.textContent = "O PIN deve conter exatamente 4 números.";
+    return;
+  }
+
+  if (pin !== confirmar) {
+    mensagem.textContent = "Os PINs não conferem.";
+    return;
+  }
+
+  mensagem.textContent = "Cadastrando PIN...";
+
+  try {
+    const { data, error } = await supabaseClient.functions.invoke(
+      "auth-usuarios",
+      {
+        body: {
+          acao: "criar_pin",
+          matricula,
+          senha: pin
+        }
+      }
+    );
+
+    if (error) throw error;
+
+    if (!data?.sucesso) {
+      throw new Error(data?.erro || "Não foi possível cadastrar o PIN.");
+    }
+
+    document.getElementById("novoPin").value = "";
+    document.getElementById("confirmarPin").value = "";
+    document.getElementById("areaPrimeiroAcesso").style.display = "none";
+    document.getElementById("senhaLogin").value = "";
+
+    mensagem.textContent = "PIN cadastrado! Agora entre com sua matrícula e o novo PIN.";
+
+  } catch (erro) {
+    console.error(erro);
+    mensagem.textContent = erro.message || "Erro ao cadastrar PIN.";
+  }
+}
+
 
 function abrirCadastro() {
   document.getElementById("telaLogin").style.display = "none";
