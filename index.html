@@ -382,6 +382,31 @@ footer strong {
 </button>
   <div class="login-mensagem" id="mensagemLogin"></div>
 </section>
+  
+<section class="login-area" id="telaRecuperacao" style="display:none;">
+  <h2>Recuperar senha</h2>
+
+  <p class="descricao">
+    Informe sua matrícula para solicitar a renovação do PIN.
+  </p>
+
+  <input
+    id="matriculaRecuperacao"
+    type="text"
+    placeholder="Sua matrícula"
+  >
+
+  <button onclick="solicitarRecuperacao()">
+    SOLICITAR RENOVAÇÃO
+  </button>
+
+  <button onclick="voltarLogin()" class="botao-secundario">
+    VOLTAR
+  </button>
+
+  <div class="login-mensagem" id="mensagemRecuperacao"></div>
+</section>
+
   <section class="login-area" id="telaCadastro" style="display:none;">
   <h2>Inscrição de usuário</h2>
   <p class="descricao">
