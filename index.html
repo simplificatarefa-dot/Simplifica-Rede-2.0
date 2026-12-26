@@ -621,10 +621,12 @@ async function entrarSistema() {
     document.getElementById("telaLogin").style.display = "none";
     document.getElementById("conteudoApp").style.display = "block";
 
-    if (data.administrador === true) {
-      const areaAdm = document.getElementById("areaAdmin");
-      if (areaAdm) areaAdm.style.display = "block";
-    }
+    const areaAdm = document.getElementById("areaAdmin");
+
+if (areaAdm) {
+  areaAdm.style.display =
+    data.administrador === true ? "block" : "none";
+}
 
   } catch (erro) {
     console.error(erro);
