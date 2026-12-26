@@ -630,10 +630,60 @@ function abrirCadastro() {
   document.getElementById("telaCadastro").style.display = "block";
 }
 
+
 function voltarLogin() {
   document.getElementById("telaCadastro").style.display = "none";
+  document.getElementById("telaRecuperacao").style.display = "none";
   document.getElementById("telaLogin").style.display = "block";
+  document.getElementById("areaPrimeiroAcesso").style.display = "none";
 }
+
+function abrirRecuperacao() {
+  document.getElementById("telaLogin").style.display = "none";
+  document.getElementById("telaCadastro").style.display = "none";
+  document.getElementById("telaRecuperacao").style.display = "block";
+  document.getElementById("mensagemRecuperacao").textContent = "";
+  document.getElementById("matriculaRecuperacao").value = "";
+}
+
+async function solicitarRecuperacao() {
+  const matricula = document.getElementById("matriculaRecuperacao").value.trim();
+  const mensagem = document.getElementById("mensagemRecuperacao");
+
+  if (!matricula) {
+    mensagem.textContent = "Informe sua matrícula.";
+    return;
+  }
+
+  mensagem.textContent = "Enviando solicitação...";
+
+  try {
+    const { data, error } = await supabaseClient.functions.invoke(
+      "auth-usuarios",
+      {
+        body: {
+          acao: "solicitar_recuperacao",
+          matricula
+        }
+      }
+    );
+
+    if (error) throw error;
+
+    if (!data?.sucesso) {
+      throw new Error(data?.erro || "Não foi possível enviar a solicitação.");
+    }
+
+    mensagem.textContent =
+      "Solicitação enviada! Aguarde a aprovação do administrador.";
+
+  } catch (erro) {
+    console.error(erro);
+    mensagem.textContent =
+      erro.message || "Erro ao enviar solicitação.";
+  }
+}
+
 
 async function enviarCadastro() {
   const nome = document.getElementById("cadastroNome").value.trim();
