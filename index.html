@@ -1179,17 +1179,33 @@ async function buscarDispositivo() {
         data.mensagem || "Equipamento não encontrado.";
 
       mensagem.textContent = "Pesquisa concluída.";
-
       return;
     }
 
     const d = data.dispositivo;
 
+    // Identifica o tipo do equipamento
+    let tipo = d.tipo || "";
+
+    if (
+      !tipo ||
+      tipo.toLowerCase() === "não informado"
+    ) {
+      const identificacao = (d.nome || "").toUpperCase();
+
+      if (identificacao.endsWith("-RE")) {
+        tipo = "Religador";
+      } else {
+        tipo = "Não informado";
+      }
+    }
+
+    // Guarda todos os dados necessários para os botões
     dispositivoAtual = {
       numero: d.numero,
       numero_serie: d.numero_serie,
       nome: d.nome,
-      tipo: d.tipo,
+      tipo: tipo,
       municipio_id: d.municipio_id,
       latitude: d.latitude,
       longitude: d.longitude,
@@ -1204,22 +1220,11 @@ async function buscarDispositivo() {
       d.longitude !== null &&
       d.longitude !== undefined;
 
-    const distancia =
-      d.distancia_metros !== null &&
-      d.distancia_metros !== undefined
-        ? Number(d.distancia_metros).toFixed(2) + " m"
-        : "Não disponível";
-
+    // Mostra somente as três informações
     texto.textContent =
-      "Equipamento encontrado!\n\n" +
-      "Número: " + (d.numero || numero) + "\n" +
-      "Identificação: " + (d.nome || "Não informada") + "\n" +
-      "Tipo: " + (d.tipo || "Não informado") + "\n" +
-      "Alimentador: " + (d.alimentador || "Sem associação") + "\n" +
-      "Distância da rede: " + distancia + "\n" +
-      "Status: " + (d.status_associacao || "Não informado") + "\n" +
-      "Latitude: " + (temCoordenadas ? d.latitude : "Não disponível") + "\n" +
-      "Longitude: " + (temCoordenadas ? d.longitude : "Não disponível");
+      "DISPOSITIVO: " + (d.numero || numero) + "\n" +
+      "TIPO: " + tipo + "\n" +
+      "ALIMENTADOR: " + (d.alimentador || "Não informado");
 
     document.getElementById("botaoLocalizar").disabled =
       !temCoordenadas;
@@ -1227,8 +1232,7 @@ async function buscarDispositivo() {
     document.getElementById("botaoNavegar").disabled =
       !temCoordenadas;
 
-    mensagem.textContent =
-      "Equipamento localizado no banco de dados.";
+    mensagem.textContent = "Equipamento encontrado.";
 
   } catch (erro) {
     console.error("Erro na pesquisa:", erro);
