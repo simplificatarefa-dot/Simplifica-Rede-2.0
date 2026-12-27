@@ -458,6 +458,54 @@ footer strong {
     Carregue os cadastros pendentes.
   </div>
 
+
+<section class="card">
+  <h2>Cadastro de municípios</h2>
+
+  <p class="descricao">
+    Cadastre os municípios que receberão arquivos BDGD e KMZ.
+  </p>
+
+  <input
+    id="municipioNome"
+    type="text"
+    placeholder="Nome do município"
+    autocomplete="off"
+  >
+
+  <input
+    id="municipioUF"
+    type="text"
+    placeholder="UF (ex.: RS)"
+    maxlength="2"
+    autocomplete="off"
+  >
+
+  <input
+    id="municipioIBGE"
+    type="text"
+    placeholder="Código IBGE"
+    maxlength="7"
+    autocomplete="off"
+  >
+
+  <button class="botao-buscar"
+    onclick="cadastrarMunicipio()">
+    CADASTRAR MUNICÍPIO
+  </button>
+
+  <button class="botao-buscar"
+    onclick="carregarMunicipios()">
+    ATUALIZAR MUNICÍPIOS
+  </button>
+
+  <div id="mensagemMunicipios" class="mensagem">
+    Nenhum município carregado.
+  </div>
+
+  <div id="listaMunicipios" class="mensagem"></div>
+</section>
+
   
 <section class="card">
   <h2>Recuperação de senha</h2>
