@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -9,6 +8,8 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <meta name="theme-color" content="#080B12">
 <title>Simplifica Rede v1.0</title>
 
@@ -295,8 +296,120 @@ footer strong {
 #conteudoApp {
   display: none;
 }
+
+/* TELA INTEGRAL DO MAPA */
+#telaMapa {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: #080B12;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+}
+.mapa-cabecalho {
+  flex: 0 0 auto;
+  padding: 10px 14px;
+  background: #0D1420;
+  border-bottom: 2px solid var(--azul);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 1002;
+}
+.mapa-voltar {
+  background: #243247;
+  color: white;
+  padding: 11px 13px;
+  flex: 0 0 auto;
+}
+.mapa-titulos { min-width: 0; }
+.mapa-dispositivo-titulo {
+  font-size: 17px;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+.mapa-alimentador-titulo {
+  color: #AAB6C5;
+  font-size: 13px;
+  margin-top: 4px;
+}
+#mapaLeaflet {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  background: #182231;
+}
+.mapa-painel {
+  display: none;
+  flex: 0 0 auto;
+  padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+  background: #111722;
+  border-top: 1px solid #273447;
+  box-shadow: 0 -5px 18px #0008;
+  z-index: 1001;
+}
+.mapa-painel-titulo {
+  font-weight: bold;
+  font-size: 16px;
+  margin-bottom: 5px;
+}
+.mapa-painel-detalhe {
+  color: #AAB6C5;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.mapa-painel-acoes {
+  display: flex;
+  gap: 9px;
+  margin-top: 10px;
+}
+.mapa-painel-acoes button {
+  flex: 1;
+  color: white;
+  background: var(--azul);
+  padding: 12px 8px;
+}
+.mapa-status {
+  color: #AAB6C5;
+  font-size: 12px;
+  padding: 7px 12px;
+  background: #0D1420;
+}
+.mapa-marcador-selecionado {
+  background: #F04444;
+  border: 3px solid white;
+  border-radius: 50%;
+  width: 19px;
+  height: 19px;
+  box-shadow: 0 0 0 5px #F0444455;
+}
+.mapa-marcador-dispositivo {
+  background: #1677E8;
+  border: 2px solid white;
+  border-radius: 50%;
+  width: 11px;
+  height: 11px;
+}
+.mapa-marcador-usuario {
+  background: #27A7FF;
+  border: 3px solid white;
+  border-radius: 50%;
+  width: 17px;
+  height: 17px;
+  box-shadow: 0 0 0 6px #27A7FF44;
+}
+@media (max-width: 380px) {
+  .mapa-dispositivo-titulo { font-size: 15px; }
+  .mapa-voltar { padding: 10px; font-size: 13px; }
+}
+
 </style>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 
 <body>
@@ -606,6 +719,27 @@ footer strong {
   </section>
 
 </main>
+
+
+<section id="telaMapa" aria-label="Mapa do alimentador">
+  <div class="mapa-cabecalho">
+    <button class="mapa-voltar" onclick="fecharMapa()">VOLTAR</button>
+    <div class="mapa-titulos">
+      <div class="mapa-dispositivo-titulo" id="mapaTituloDispositivo">DISPOSITIVO</div>
+      <div class="mapa-alimentador-titulo" id="mapaTituloAlimentador">ALIMENTADOR</div>
+    </div>
+  </div>
+  <div id="mapaLeaflet"></div>
+  <div class="mapa-status" id="mapaStatus">Carregando mapa...</div>
+  <div class="mapa-painel" id="mapaPainel">
+    <div class="mapa-painel-titulo" id="mapaPainelTitulo"></div>
+    <div class="mapa-painel-detalhe" id="mapaPainelDetalhe"></div>
+    <div class="mapa-painel-acoes">
+      <button onclick="localizarEquipamentoSelecionado()">LOCALIZAR</button>
+      <button onclick="navegarEquipamentoSelecionado()">NAVEGAR</button>
+    </div>
+  </div>
+</section>
 
 <footer>
   Simplifica Rede - <strong>by Sanderson Rian</strong>
@@ -1248,10 +1382,245 @@ async function buscarDispositivo() {
 }
 
 
-function localizarDispositivo() {
+let mapaLeaflet = null;
+let marcadorUsuario = null;
+let monitoramentoGPS = null;
+let equipamentoSelecionadoMapa = null;
+let camadaAlimentador = null;
+let marcadoresDispositivos = [];
+
+function tipoDoEquipamento(item) {
+  let tipo = item.tipo || "";
+  if (!tipo || tipo.toLowerCase() === "não informado") {
+    const identificacao = (item.nome || "").toUpperCase();
+    if (identificacao.endsWith("-RE")) return "Religador";
+    return "Não informado";
+  }
+  return tipo;
+}
+
+async function localizarDispositivo() {
   if (!dispositivoAtual) return;
 
-  // Será conectado ao mapa do alimentador na próxima etapa.
+  const tela = document.getElementById("telaMapa");
+  const status = document.getElementById("mapaStatus");
+
+  if (!dispositivoAtual.municipio_id) {
+    alert("Não foi possível identificar o município deste dispositivo.");
+    return;
+  }
+
+  tela.style.display = "flex";
+  document.getElementById("mapaTituloDispositivo").textContent =
+    "DISPOSITIVO: " + dispositivoAtual.numero;
+  document.getElementById("mapaTituloAlimentador").textContent =
+    "ALIMENTADOR: " + (dispositivoAtual.alimentador || "Não informado");
+  document.getElementById("mapaPainel").style.display = "none";
+  status.textContent = "Carregando traçado e dispositivos do alimentador...";
+
+  try {
+    const { data, error } = await supabaseClient.functions.invoke(
+      "mapa-alimentador",
+      {
+        body: {
+          numero: String(dispositivoAtual.numero),
+          municipio_id: dispositivoAtual.municipio_id
+        }
+      }
+    );
+
+    if (error) throw error;
+    if (!data || !data.sucesso || !data.alimentador || !data.dispositivos) {
+      throw new Error(data?.erro || "Resposta do mapa incompleta.");
+    }
+
+    if (!window.L) {
+      throw new Error("O componente do mapa não carregou. Verifique a conexão.");
+    }
+
+    if (!mapaLeaflet) {
+      mapaLeaflet = L.map("mapaLeaflet", {
+        zoomControl: true
+      });
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 20,
+        attribution: '&copy; OpenStreetMap'
+      }).addTo(mapaLeaflet);
+    }
+
+    if (camadaAlimentador) {
+      mapaLeaflet.removeLayer(camadaAlimentador);
+      camadaAlimentador = null;
+    }
+    marcadoresDispositivos.forEach(m => mapaLeaflet.removeLayer(m));
+    marcadoresDispositivos = [];
+
+    const geometria = data.alimentador.geometria;
+    if (!geometria || !geometria.coordinates) {
+      throw new Error("O traçado deste alimentador não foi encontrado.");
+    }
+
+    camadaAlimentador = L.geoJSON(geometria, {
+      style: {
+        color: "#FFD54A",
+        weight: 5,
+        opacity: 0.9
+      }
+    }).addTo(mapaLeaflet);
+
+    const iconeNormal = L.divIcon({
+      className: "",
+      html: '<div class="mapa-marcador-dispositivo"></div>',
+      iconSize: [11, 11],
+      iconAnchor: [5, 5]
+    });
+    const iconeSelecionado = L.divIcon({
+      className: "",
+      html: '<div class="mapa-marcador-selecionado"></div>',
+      iconSize: [25, 25],
+      iconAnchor: [12, 12]
+    });
+
+    const numeroPesquisado = String(data.dispositivo.numero);
+    let marcadorPrincipal = null;
+
+    data.dispositivos.forEach(item => {
+      if (item.latitude == null || item.longitude == null) return;
+
+      const selecionado = String(item.numero) === numeroPesquisado;
+      const marcador = L.marker(
+        [Number(item.latitude), Number(item.longitude)],
+        { icon: selecionado ? iconeSelecionado : iconeNormal }
+      ).addTo(mapaLeaflet);
+
+      marcador.on("click", () => mostrarEquipamentoNoMapa(item));
+      marcadoresDispositivos.push(marcador);
+
+      if (selecionado) marcadorPrincipal = marcador;
+    });
+
+    const pontos = camadaAlimentador.getBounds();
+    if (pontos.isValid()) {
+      mapaLeaflet.fitBounds(pontos, { padding: [25, 25] });
+    } else if (marcadorPrincipal) {
+      mapaLeaflet.setView(marcadorPrincipal.getLatLng(), 16);
+    }
+
+    if (marcadorPrincipal) {
+      mostrarEquipamentoNoMapa(data.dispositivo);
+    } else {
+      mostrarEquipamentoNoMapa(data.dispositivo);
+      if (data.dispositivo.latitude != null && data.dispositivo.longitude != null) {
+        mapaLeaflet.setView(
+          [Number(data.dispositivo.latitude), Number(data.dispositivo.longitude)],
+          17
+        );
+      }
+    }
+
+    setTimeout(() => mapaLeaflet.invalidateSize(), 250);
+
+    status.textContent =
+      data.dispositivos.length + " dispositivos exibidos no alimentador " +
+      data.alimentador.codigo + ".";
+    iniciarGPSMapa();
+
+  } catch (erro) {
+    console.error("Erro ao carregar mapa:", erro);
+    status.textContent = erro.message || "Não foi possível carregar o mapa.";
+  }
+}
+
+function mostrarEquipamentoNoMapa(item) {
+  equipamentoSelecionadoMapa = item;
+  const tipo = tipoDoEquipamento(item);
+
+  document.getElementById("mapaPainelTitulo").textContent =
+    tipo + " — " + (item.numero || "Sem número");
+  document.getElementById("mapaPainelDetalhe").textContent =
+    "DISPOSITIVO: " + (item.numero || "Não informado") +
+    (item.numero_serie ? " | SÉRIE: " + item.numero_serie : "");
+  document.getElementById("mapaPainel").style.display = "block";
+}
+
+function localizarEquipamentoSelecionado() {
+  if (!equipamentoSelecionadoMapa || !mapaLeaflet) return;
+  const item = equipamentoSelecionadoMapa;
+  if (item.latitude == null || item.longitude == null) return;
+
+  mapaLeaflet.setView(
+    [Number(item.latitude), Number(item.longitude)],
+    18,
+    { animate: true }
+  );
+}
+
+function navegarEquipamentoSelecionado() {
+  if (!equipamentoSelecionadoMapa) return;
+  const item = equipamentoSelecionadoMapa;
+  if (item.latitude == null || item.longitude == null) return;
+
+  const destino = encodeURIComponent(item.latitude + "," + item.longitude);
+  window.open(
+    "https://www.google.com/maps/dir/?api=1&destination=" + destino,
+    "_blank"
+  );
+}
+
+function iniciarGPSMapa() {
+  const status = document.getElementById("mapaStatus");
+
+  if (!navigator.geolocation) {
+    status.textContent += " | GPS não disponível neste aparelho.";
+    return;
+  }
+
+  if (monitoramentoGPS !== null) {
+    navigator.geolocation.clearWatch(monitoramentoGPS);
+    monitoramentoGPS = null;
+  }
+
+  monitoramentoGPS = navigator.geolocation.watchPosition(
+    posicao => {
+      const latitude = posicao.coords.latitude;
+      const longitude = posicao.coords.longitude;
+
+      const iconeUsuario = L.divIcon({
+        className: "",
+        html: '<div class="mapa-marcador-usuario"></div>',
+        iconSize: [23, 23],
+        iconAnchor: [11, 11]
+      });
+
+      if (!marcadorUsuario) {
+        marcadorUsuario = L.marker([latitude, longitude], {
+          icon: iconeUsuario,
+          zIndexOffset: 1000
+        }).addTo(mapaLeaflet).bindTooltip("Você está aqui");
+      } else {
+        marcadorUsuario.setLatLng([latitude, longitude]);
+      }
+    },
+    erro => {
+      console.warn("GPS indisponível:", erro);
+      status.textContent += " | Não foi possível obter sua localização GPS.";
+    },
+    {
+      enableHighAccuracy: true,
+      maximumAge: 5000,
+      timeout: 15000
+    }
+  );
+}
+
+function fecharMapa() {
+  document.getElementById("telaMapa").style.display = "none";
+  document.getElementById("mapaPainel").style.display = "none";
+
+  if (monitoramentoGPS !== null && navigator.geolocation) {
+    navigator.geolocation.clearWatch(monitoramentoGPS);
+    monitoramentoGPS = null;
+  }
 }
 
 function navegarDispositivo() {
