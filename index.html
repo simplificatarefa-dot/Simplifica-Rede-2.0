@@ -1423,6 +1423,73 @@ async function enviarArquivosRede() {
           municipio_id: municipioId,
           storage_path: caminhoBDGD,
           storage_bucket: "arquivos-bdgd"
+
+
+async function enviarArquivosRede() {
+  const municipioId = document.getElementById("municipioImportacao").value;
+  const arquivoBDGD = document.getElementById("arquivoBDGD").files[0];
+  const arquivoKMZ = document.getElementById("arquivoOperacional").files[0];
+  const mensagem = document.getElementById("mensagemImportacao");
+  const botao = document.querySelector(
+    '#areaAdmin button[onclick="enviarArquivosRede()"]'
+  );
+
+  if (!municipioId) {
+    mensagem.textContent = "Selecione um município.";
+    return;
+  }
+
+  if (!arquivoBDGD || !arquivoKMZ) {
+    mensagem.textContent = "Selecione os dois arquivos KMZ.";
+    return;
+  }
+
+  if (
+    !arquivoBDGD.name.toLowerCase().endsWith(".kmz") ||
+    !arquivoKMZ.name.toLowerCase().endsWith(".kmz")
+  ) {
+    mensagem.textContent = "Os dois arquivos precisam ser KMZ.";
+    return;
+  }
+
+  botao.disabled = true;
+
+  let bdgdImportada = false;
+
+  try {
+    const identificador = Date.now();
+
+    const nomeBDGD = arquivoBDGD.name.replace(/[^\w.-]/g, "_");
+    const nomeKMZ = arquivoKMZ.name.replace(/[^\w.-]/g, "_");
+
+    const caminhoBDGD =
+      `${municipioId}/${identificador}_BDGD_${nomeBDGD}`;
+
+    const caminhoKMZ =
+      `${municipioId}/${identificador}_KMZ_${nomeKMZ}`;
+
+    mensagem.textContent = "Enviando arquivo BDGD...";
+
+    const uploadBDGD = await supabaseClient.storage
+      .from("arquivos-bdgd")
+      .upload(caminhoBDGD, arquivoBDGD, {
+        contentType: "application/vnd.google-earth.kmz",
+        upsert: false
+      });
+
+    if (uploadBDGD.error) {
+      throw new Error("Erro no envio BDGD: " + uploadBDGD.error.message);
+    }
+
+    mensagem.textContent = "Processando alimentadores da BDGD...";
+
+    const resultadoBDGD = await supabaseClient.functions.invoke(
+      "importar-bdgd",
+      {
+        body: {
+          municipio_id: municipioId,
+          storage_path: caminhoBDGD,
+          storage_bucket: "arquivos-bdgd"
         }
       }
     );
@@ -1437,9 +1504,18 @@ async function enviarArquivosRede() {
       );
     }
 
+    const arquivoBDGDId = resultadoBDGD.data.arquivo_id;
+
+    if (!arquivoBDGDId) {
+      throw new Error(
+        "A BDGD foi importada, mas não retornou o ID do arquivo."
+      );
+    }
+
     bdgdImportada = true;
 
-    mensagem.textContent = "BDGD importada! Enviando arquivo operacional...";
+    mensagem.textContent =
+      "BDGD importada! Enviando arquivo operacional...";
 
     const uploadKMZ = await supabaseClient.storage
       .from("arquivos-kmz")
@@ -1449,10 +1525,13 @@ async function enviarArquivosRede() {
       });
 
     if (uploadKMZ.error) {
-      throw new Error("Erro no envio operacional: " + uploadKMZ.error.message);
+      throw new Error(
+        "Erro no envio operacional: " + uploadKMZ.error.message
+      );
     }
 
-    mensagem.textContent = "Processando dispositivos operacionais...";
+    mensagem.textContent =
+      "Importando dispositivos e preparando o cruzamento...";
 
     const resultadoKMZ = await supabaseClient.functions.invoke(
       "importar-kmz",
@@ -1460,13 +1539,16 @@ async function enviarArquivosRede() {
         body: {
           municipio_id: municipioId,
           storage_path: caminhoKMZ,
-          storage_bucket: "arquivos-kmz"
+          storage_bucket: "arquivos-kmz",
+          arquivo_bdgd_id: arquivoBDGDId
         }
       }
     );
 
     if (resultadoKMZ.error) {
-      throw new Error("Erro na importação operacional: " + resultadoKMZ.error.message);
+      throw new Error(
+        "Erro na importação operacional: " + resultadoKMZ.error.message
+      );
     }
 
     if (!resultadoKMZ.data?.sucesso) {
@@ -1475,18 +1557,21 @@ async function enviarArquivosRede() {
       );
     }
 
+    const dados = resultadoKMZ.data;
+
     mensagem.textContent =
-      "Importação concluída! Alimentadores: " +
-      resultadoBDGD.data.alimentadores_importados +
-      " | Dispositivos: " +
-      resultadoKMZ.data.equipamentos_importados;
+      "Importação e cruzamento concluídos! " +
+      "Alimentadores: " + resultadoBDGD.data.alimentadores +
+      " | Dispositivos: " + dados.equipamentos_importados +
+      " | Associados: " + dados.associados +
+      " | Sem associação: " + dados.sem_associacao;
 
   } catch (erro) {
     console.error("Erro no envio dos arquivos:", erro);
 
     mensagem.textContent =
       (bdgdImportada
-        ? "BDGD importada, mas o KMZ operacional não foi concluído. "
+        ? "BDGD importada, mas a etapa operacional não foi concluída. "
         : "Falha na importação. ") +
       (erro instanceof Error ? erro.message : String(erro));
 
