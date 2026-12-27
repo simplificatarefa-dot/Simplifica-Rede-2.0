@@ -1822,7 +1822,7 @@ async function decidirRenovacao(id, decisao) {
 atualizarHistorico();
   restaurarSessao();
 
-
+    
 async function enviarArquivosRede() {
   const municipioId = document.getElementById("municipioImportacao").value;
   const arquivoBDGD = document.getElementById("arquivoBDGD").files[0];
@@ -1847,14 +1847,22 @@ async function enviarArquivosRede() {
     return;
   }
 
+  if (!botao) {
+    mensagem.textContent = "Botão de importação não encontrado.";
+    return;
+  }
+
   botao.disabled = true;
 
   let bdgdImportada = false;
+  let arquivoKMZId = null;
+  let dispositivosImportados = 0;
+  let associacaoIniciada = false;
 
   try {
-    mensagem.textContent = "Verificando BDGD cadastrada para o município...";
+    mensagem.textContent =
+      "Verificando BDGD cadastrada para o município...";
 
-    // Procura a BDGD concluída do município selecionado.
     const { data: bdgdExistente, error: erroConsulta } =
       await supabaseClient
         .from("arquivos_importados")
@@ -1877,20 +1885,19 @@ async function enviarArquivosRede() {
     let quantidadeAlimentadores = 0;
 
     if (bdgdExistente) {
-      // Reutiliza a BDGD já importada.
       arquivoBDGDId = bdgdExistente.id;
       quantidadeAlimentadores = Number(
         bdgdExistente.quantidade_registros || 0
       );
 
       mensagem.textContent =
-        "BDGD encontrada: " + bdgdExistente.nome_arquivo +
+        "BDGD encontrada: " +
+        bdgdExistente.nome_arquivo +
         ". Reutilizando arquivo existente...";
 
       bdgdImportada = true;
 
     } else {
-      // Município ainda não possui BDGD.
       if (!arquivoBDGD) {
         throw new Error(
           "Este município ainda não possui BDGD. Selecione também o arquivo BDGD."
@@ -1903,17 +1910,17 @@ async function enviarArquivosRede() {
 
       const identificador = Date.now();
       const nomeBDGD = arquivoBDGD.name.replace(/[^\w.-]/g, "_");
-
       const caminhoBDGD =
         `${municipioId}/${identificador}_BDGD_${nomeBDGD}`;
 
       mensagem.textContent = "Enviando nova BDGD...";
 
-      const uploadBDGD = await supabaseClient.storage
+      const uploadBDGD = await supabaseClient
+        .storage
         .from("arquivos-bdgd")
         .upload(caminhoBDGD, arquivoBDGD, {
           contentType: "application/vnd.google-earth.kmz",
-          upsert: false
+          upsert: false,
         });
 
       if (uploadBDGD.error) {
@@ -1922,7 +1929,8 @@ async function enviarArquivosRede() {
         );
       }
 
-      mensagem.textContent = "Processando alimentadores da BDGD...";
+      mensagem.textContent =
+        "Processando alimentadores da BDGD...";
 
       const resultadoBDGD = await supabaseClient.functions.invoke(
         "importar-bdgd",
@@ -1930,8 +1938,8 @@ async function enviarArquivosRede() {
           body: {
             municipio_id: municipioId,
             storage_path: caminhoBDGD,
-            storage_bucket: "arquivos-bdgd"
-          }
+            storage_bucket: "arquivos-bdgd",
+          },
         }
       );
 
@@ -1968,20 +1976,19 @@ async function enviarArquivosRede() {
       throw new Error("Não foi possível identificar a BDGD.");
     }
 
-    // Envia somente o KMZ operacional.
+    // Envio do KMZ operacional.
     const nomeKMZ = arquivoKMZ.name.replace(/[^\w.-]/g, "_");
-
     const caminhoKMZ =
       `${municipioId}/${Date.now()}_KMZ_${nomeKMZ}`;
 
-    mensagem.textContent =
-      "Enviando arquivo operacional...";
+    mensagem.textContent = "Enviando arquivo operacional...";
 
-    const uploadKMZ = await supabaseClient.storage
+    const uploadKMZ = await supabaseClient
+      .storage
       .from("arquivos-kmz")
       .upload(caminhoKMZ, arquivoKMZ, {
         contentType: "application/vnd.google-earth.kmz",
-        upsert: false
+        upsert: false,
       });
 
     if (uploadKMZ.error) {
@@ -1991,8 +1998,9 @@ async function enviarArquivosRede() {
       );
     }
 
+    // Primeira etapa: importar e gravar os dispositivos.
     mensagem.textContent =
-      "Importando dispositivos e realizando cruzamento em lotes...";
+      "Importando dispositivos operacionais...";
 
     const resultadoKMZ = await supabaseClient.functions.invoke(
       "importar-kmz",
@@ -2001,8 +2009,8 @@ async function enviarArquivosRede() {
           municipio_id: municipioId,
           storage_path: caminhoKMZ,
           storage_bucket: "arquivos-kmz",
-          arquivo_bdgd_id: arquivoBDGDId
-        }
+          arquivo_bdgd_id: arquivoBDGDId,
+        },
       }
     );
 
@@ -2022,20 +2030,141 @@ async function enviarArquivosRede() {
 
     const dados = resultadoKMZ.data;
 
+    arquivoKMZId = dados.arquivo_id;
+    dispositivosImportados = Number(
+      dados.equipamentos_importados || 0
+    );
+
+    if (!arquivoKMZId) {
+      throw new Error(
+        "Os dispositivos foram importados, mas não recebemos o ID do arquivo."
+      );
+    }
+
+    if (dispositivosImportados === 0) {
+      throw new Error(
+        "Nenhum dispositivo foi importado."
+      );
+    }
+
+    // Segunda etapa: associação em chamadas independentes.
+    let offset = 0;
+    let totalAssociados = 0;
+    let totalSemAssociacao = 0;
+    let lotesConcluidos = 0;
+
+    const tamanhoLote = 100;
+
+    while (true) {
+      associacaoIniciada = true;
+
+      mensagem.textContent =
+        "Associando dispositivos: " +
+        Math.min(offset, dispositivosImportados) +
+        " de " +
+        dispositivosImportados +
+        "...";
+
+      const resultadoAssociacao =
+        await supabaseClient.functions.invoke(
+          "associar-kmz",
+          {
+            body: {
+              municipio_id: municipioId,
+              arquivo_bdgd_id: arquivoBDGDId,
+              arquivo_kmz_id: arquivoKMZId,
+              offset: offset,
+              limite: tamanhoLote,
+            },
+          }
+        );
+
+      if (resultadoAssociacao.error) {
+        throw new Error(
+          "Erro na associação do lote iniciado no dispositivo " +
+          (offset + 1) +
+          ": " +
+          resultadoAssociacao.error.message
+        );
+      }
+
+      const lote = resultadoAssociacao.data;
+
+      if (!lote?.sucesso) {
+        throw new Error(
+          lote?.erro ||
+          "A associação do lote não foi concluída."
+        );
+      }
+
+      totalAssociados += Number(lote.associados || 0);
+      totalSemAssociacao += Number(
+        lote.sem_associacao || 0
+      );
+
+      lotesConcluidos++;
+
+      offset = Number(lote.proximo_offset);
+
+      mensagem.textContent =
+        "Associando dispositivos: " +
+        Math.min(offset, dispositivosImportados) +
+        " de " +
+        dispositivosImportados +
+        "...";
+
+      if (lote.concluido === true || lote.tem_mais === false) {
+        break;
+      }
+
+      if (
+        !Number.isFinite(offset) ||
+        offset <= 0 ||
+        offset >= dispositivosImportados
+      ) {
+        throw new Error(
+          "A associação retornou uma posição inválida. O processo foi interrompido para evitar inconsistências."
+        );
+      }
+    }
+
+    if (
+      totalAssociados + totalSemAssociacao !==
+      dispositivosImportados
+    ) {
+      throw new Error(
+        "A associação terminou, mas a conferência das quantidades não bateu. Verifique o arquivo antes de repetir."
+      );
+    }
+
     mensagem.textContent =
       "Importação e cruzamento concluídos! " +
       "Alimentadores: " + quantidadeAlimentadores +
-      " | Dispositivos: " + dados.equipamentos_importados +
-      " | Associados: " + dados.associados +
-      " | Sem associação: " + dados.sem_associacao;
+      " | Dispositivos: " + dispositivosImportados +
+      " | Associados: " + totalAssociados +
+      " | Sem associação: " + totalSemAssociacao +
+      " | Lotes: " + lotesConcluidos;
 
   } catch (erro) {
     console.error("Erro no envio dos arquivos:", erro);
 
+    let prefixo = "Falha na importação. ";
+
+    if (arquivoKMZId && associacaoIniciada) {
+      prefixo =
+        "Dispositivos gravados, mas a associação não foi concluída. " +
+        "Arquivo KMZ ID: " + arquivoKMZId + ". ";
+    } else if (arquivoKMZId) {
+      prefixo =
+        "Dispositivos gravados, mas houve falha na etapa seguinte. " +
+        "Arquivo KMZ ID: " + arquivoKMZId + ". ";
+    } else if (bdgdImportada) {
+      prefixo =
+        "BDGD disponível, mas a etapa operacional não foi concluída. ";
+    }
+
     mensagem.textContent =
-      (bdgdImportada
-        ? "BDGD disponível, mas a etapa operacional não foi concluída. "
-        : "Falha na importação. ") +
+      prefixo +
       (erro instanceof Error ? erro.message : String(erro));
 
   } finally {
@@ -2043,18 +2172,8 @@ async function enviarArquivosRede() {
   }
 }
 
-  
-  if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js")
-      .then(() => {
-        console.log("Simplifica Rede preparado para instalação.");
-      })
-      .catch((erro) => {
-        console.error("Erro ao registrar Service Worker:", erro);
-      });
-  });
-  }
+
+    
 </script>
 
 </body>
