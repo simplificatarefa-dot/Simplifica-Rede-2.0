@@ -851,6 +851,18 @@ async function carregarMunicipios() {
 
     mensagem.textContent = "Municípios cadastrados: " + data.length;
 
+    
+const seletor = document.getElementById("municipioImportacao");
+
+seletor.innerHTML = '<option value="">Selecione o município</option>';
+
+data.forEach((municipio) => {
+  const opcao = document.createElement("option");
+  opcao.value = municipio.id;
+  opcao.textContent = municipio.nome + " - " + municipio.uf;
+  seletor.appendChild(opcao);
+});
+
     data.forEach((municipio) => {
       const item = document.createElement("div");
       item.className = "mensagem";
