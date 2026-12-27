@@ -2189,7 +2189,63 @@ async function enviarArquivosRede() {
   }
 }
 
+async function carregarArquivosKMZ() {
+  const lista = document.getElementById("listaArquivosKMZ");
 
+  lista.textContent = "Carregando arquivos KMZ...";
+
+  try {
+    const { data: arquivos, error } = await supabaseClient
+      .from("arquivos_importados")
+      .select("id, municipio_id, nome_arquivo, status, quantidade_registros, created_at")
+      .eq("tipo", "KMZ")
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    if (!arquivos || arquivos.length === 0) {
+      lista.textContent = "Nenhum arquivo KMZ importado.";
+      return;
+    }
+
+    lista.innerHTML = "";
+
+    arquivos.forEach((arquivo) => {
+      const item = document.createElement("div");
+
+      item.style.cssText =
+        "background:#182231;border:1px solid #273447;" +
+        "border-radius:9px;padding:13px;margin-bottom:10px;";
+
+      const nome = document.createElement("div");
+      nome.style.cssText = "font-weight:bold;overflow-wrap:anywhere;";
+      nome.textContent = arquivo.nome_arquivo || "KMZ sem nome";
+
+      const detalhes = document.createElement("div");
+      detalhes.style.cssText =
+        "color:#AAB6C5;font-size:12px;line-height:1.7;margin-top:8px;";
+
+      const data = arquivo.created_at
+        ? new Date(arquivo.created_at).toLocaleString("pt-BR")
+        : "Não informada";
+
+      detalhes.textContent =
+        "Município ID: " + arquivo.municipio_id +
+        " | Status: " + arquivo.status +
+        " | Registros: " + (arquivo.quantidade_registros || 0) +
+        " | Data: " + data;
+
+      item.appendChild(nome);
+      item.appendChild(detalhes);
+      lista.appendChild(item);
+    });
+
+  } catch (erro) {
+    console.error("Erro ao carregar KMZ:", erro);
+    lista.textContent =
+      "Erro ao consultar arquivos KMZ: " + erro.message;
+  }
+}
     
 </script>
 
