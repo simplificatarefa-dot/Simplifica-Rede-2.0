@@ -1123,7 +1123,8 @@ function excluirHistorico(numero) {
   atualizarHistorico();
 }
 
-function buscarDispositivo() {
+
+async function buscarDispositivo() {
   const campo = document.getElementById("numeroBusca");
   const numero = campo.value.trim();
   const mensagem = document.getElementById("mensagem");
@@ -1143,15 +1144,105 @@ function buscarDispositivo() {
   document.getElementById("resultadoTitulo").textContent =
     "Pesquisa: " + numero;
 
-  document.getElementById("resultadoTexto").textContent =
-    "A tela está pronta. Na próxima etapa vamos conectar a busca ao banco de dados do Supabase para localizar o equipamento e recuperar suas coordenadas.";
+  const texto = document.getElementById("resultadoTexto");
+
+  texto.textContent = "Consultando banco de dados...";
 
   document.getElementById("botaoLocalizar").disabled = true;
   document.getElementById("botaoNavegar").disabled = true;
 
-  mensagem.textContent =
-    "Número adicionado ao histórico de pesquisas.";
+  mensagem.textContent = "Buscando equipamento...";
+
+  try {
+    const { data, error } =
+      await supabaseClient.functions.invoke(
+        "buscar-dispositivo",
+        {
+          body: {
+            numero: numero
+          }
+        }
+      );
+
+    if (error) {
+      throw error;
+    }
+
+    if (!data || !data.sucesso) {
+      throw new Error(
+        data?.erro || "Não foi possível realizar a pesquisa."
+      );
+    }
+
+    if (!data.encontrado) {
+      texto.textContent =
+        data.mensagem || "Equipamento não encontrado.";
+
+      mensagem.textContent = "Pesquisa concluída.";
+
+      return;
+    }
+
+    const d = data.dispositivo;
+
+    dispositivoAtual = {
+      numero: d.numero,
+      numero_serie: d.numero_serie,
+      nome: d.nome,
+      tipo: d.tipo,
+      municipio_id: d.municipio_id,
+      latitude: d.latitude,
+      longitude: d.longitude,
+      alimentador: d.alimentador,
+      status_associacao: d.status_associacao,
+      distancia_metros: d.distancia_metros
+    };
+
+    const temCoordenadas =
+      d.latitude !== null &&
+      d.latitude !== undefined &&
+      d.longitude !== null &&
+      d.longitude !== undefined;
+
+    const distancia =
+      d.distancia_metros !== null &&
+      d.distancia_metros !== undefined
+        ? Number(d.distancia_metros).toFixed(2) + " m"
+        : "Não disponível";
+
+    texto.textContent =
+      "Equipamento encontrado!\n\n" +
+      "Número: " + (d.numero || numero) + "\n" +
+      "Identificação: " + (d.nome || "Não informada") + "\n" +
+      "Tipo: " + (d.tipo || "Não informado") + "\n" +
+      "Alimentador: " + (d.alimentador || "Sem associação") + "\n" +
+      "Distância da rede: " + distancia + "\n" +
+      "Status: " + (d.status_associacao || "Não informado") + "\n" +
+      "Latitude: " + (temCoordenadas ? d.latitude : "Não disponível") + "\n" +
+      "Longitude: " + (temCoordenadas ? d.longitude : "Não disponível");
+
+    document.getElementById("botaoLocalizar").disabled =
+      !temCoordenadas;
+
+    document.getElementById("botaoNavegar").disabled =
+      !temCoordenadas;
+
+    mensagem.textContent =
+      "Equipamento localizado no banco de dados.";
+
+  } catch (erro) {
+    console.error("Erro na pesquisa:", erro);
+
+    dispositivoAtual = null;
+
+    texto.textContent =
+      "Não foi possível consultar o equipamento.\n\n" +
+      (erro.message || "Erro de comunicação com o servidor.");
+
+    mensagem.textContent = "Erro ao pesquisar equipamento.";
+  }
 }
+
 
 function localizarDispositivo() {
   if (!dispositivoAtual) return;
