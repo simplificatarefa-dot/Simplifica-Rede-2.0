@@ -1493,9 +1493,209 @@ async function enviarArquivosRede() {
 
     const dados = resultadoKMZ.data;
 
+
+async function enviarArquivosRede() {
+  const municipioId = document.getElementById("municipioImportacao").value;
+  const arquivoBDGD = document.getElementById("arquivoBDGD").files[0];
+  const arquivoKMZ = document.getElementById("arquivoOperacional").files[0];
+  const mensagem = document.getElementById("mensagemImportacao");
+  const botao = document.querySelector(
+    '#areaAdmin button[onclick="enviarArquivosRede()"]'
+  );
+
+  if (!municipioId) {
+    mensagem.textContent = "Selecione um município.";
+    return;
+  }
+
+  if (!arquivoKMZ) {
+    mensagem.textContent = "Selecione o arquivo operacional KMZ.";
+    return;
+  }
+
+  if (!arquivoKMZ.name.toLowerCase().endsWith(".kmz")) {
+    mensagem.textContent = "O arquivo operacional precisa ser KMZ.";
+    return;
+  }
+
+  botao.disabled = true;
+
+  let bdgdImportada = false;
+
+  try {
+    mensagem.textContent = "Verificando BDGD cadastrada para o município...";
+
+    // Procura a BDGD concluída do município selecionado.
+    const { data: bdgdExistente, error: erroConsulta } =
+      await supabaseClient
+        .from("arquivos_importados")
+        .select("id,nome_arquivo,quantidade_registros")
+        .eq("municipio_id", municipioId)
+        .eq("tipo", "BDGD")
+        .eq("status", "concluido")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+    if (erroConsulta) {
+      throw new Error(
+        "Erro ao consultar a BDGD do município: " +
+        erroConsulta.message
+      );
+    }
+
+    let arquivoBDGDId = null;
+    let quantidadeAlimentadores = 0;
+
+    if (bdgdExistente) {
+      // Reutiliza a BDGD já importada.
+      arquivoBDGDId = bdgdExistente.id;
+      quantidadeAlimentadores = Number(
+        bdgdExistente.quantidade_registros || 0
+      );
+
+      mensagem.textContent =
+        "BDGD encontrada: " + bdgdExistente.nome_arquivo +
+        ". Reutilizando arquivo existente...";
+
+      bdgdImportada = true;
+
+    } else {
+      // Município ainda não possui BDGD.
+      if (!arquivoBDGD) {
+        throw new Error(
+          "Este município ainda não possui BDGD. Selecione também o arquivo BDGD."
+        );
+      }
+
+      if (!arquivoBDGD.name.toLowerCase().endsWith(".kmz")) {
+        throw new Error("O arquivo BDGD precisa ser KMZ.");
+      }
+
+      const identificador = Date.now();
+      const nomeBDGD = arquivoBDGD.name.replace(/[^\w.-]/g, "_");
+
+      const caminhoBDGD =
+        `${municipioId}/${identificador}_BDGD_${nomeBDGD}`;
+
+      mensagem.textContent = "Enviando nova BDGD...";
+
+      const uploadBDGD = await supabaseClient.storage
+        .from("arquivos-bdgd")
+        .upload(caminhoBDGD, arquivoBDGD, {
+          contentType: "application/vnd.google-earth.kmz",
+          upsert: false
+        });
+
+      if (uploadBDGD.error) {
+        throw new Error(
+          "Erro no envio BDGD: " + uploadBDGD.error.message
+        );
+      }
+
+      mensagem.textContent = "Processando alimentadores da BDGD...";
+
+      const resultadoBDGD = await supabaseClient.functions.invoke(
+        "importar-bdgd",
+        {
+          body: {
+            municipio_id: municipioId,
+            storage_path: caminhoBDGD,
+            storage_bucket: "arquivos-bdgd"
+          }
+        }
+      );
+
+      if (resultadoBDGD.error) {
+        throw new Error(
+          "Erro na importação BDGD: " +
+          resultadoBDGD.error.message
+        );
+      }
+
+      if (!resultadoBDGD.data?.sucesso) {
+        throw new Error(
+          resultadoBDGD.data?.erro ||
+          "Falha na importação BDGD."
+        );
+      }
+
+      arquivoBDGDId = resultadoBDGD.data.arquivo_id;
+
+      if (!arquivoBDGDId) {
+        throw new Error(
+          "A BDGD foi importada, mas não retornou o ID."
+        );
+      }
+
+      quantidadeAlimentadores = Number(
+        resultadoBDGD.data.alimentadores || 0
+      );
+
+      bdgdImportada = true;
+    }
+
+    if (!arquivoBDGDId) {
+      throw new Error("Não foi possível identificar a BDGD.");
+    }
+
+    // Envia somente o KMZ operacional.
+    const nomeKMZ = arquivoKMZ.name.replace(/[^\w.-]/g, "_");
+
+    const caminhoKMZ =
+      `${municipioId}/${Date.now()}_KMZ_${nomeKMZ}`;
+
+    mensagem.textContent =
+      "Enviando arquivo operacional...";
+
+    const uploadKMZ = await supabaseClient.storage
+      .from("arquivos-kmz")
+      .upload(caminhoKMZ, arquivoKMZ, {
+        contentType: "application/vnd.google-earth.kmz",
+        upsert: false
+      });
+
+    if (uploadKMZ.error) {
+      throw new Error(
+        "Erro no envio operacional: " +
+        uploadKMZ.error.message
+      );
+    }
+
+    mensagem.textContent =
+      "Importando dispositivos e realizando cruzamento em lotes...";
+
+    const resultadoKMZ = await supabaseClient.functions.invoke(
+      "importar-kmz",
+      {
+        body: {
+          municipio_id: municipioId,
+          storage_path: caminhoKMZ,
+          storage_bucket: "arquivos-kmz",
+          arquivo_bdgd_id: arquivoBDGDId
+        }
+      }
+    );
+
+    if (resultadoKMZ.error) {
+      throw new Error(
+        "Erro na importação operacional: " +
+        resultadoKMZ.error.message
+      );
+    }
+
+    if (!resultadoKMZ.data?.sucesso) {
+      throw new Error(
+        resultadoKMZ.data?.erro ||
+        "Falha na importação operacional."
+      );
+    }
+
+    const dados = resultadoKMZ.data;
+
     mensagem.textContent =
       "Importação e cruzamento concluídos! " +
-      "Alimentadores: " + resultadoBDGD.data.alimentadores +
+      "Alimentadores: " + quantidadeAlimentadores +
       " | Dispositivos: " + dados.equipamentos_importados +
       " | Associados: " + dados.associados +
       " | Sem associação: " + dados.sem_associacao;
@@ -1505,7 +1705,7 @@ async function enviarArquivosRede() {
 
     mensagem.textContent =
       (bdgdImportada
-        ? "BDGD importada, mas a etapa operacional não foi concluída. "
+        ? "BDGD disponível, mas a etapa operacional não foi concluída. "
         : "Falha na importação. ") +
       (erro instanceof Error ? erro.message : String(erro));
 
