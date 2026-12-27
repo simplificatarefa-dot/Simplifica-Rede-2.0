@@ -2189,7 +2189,10 @@ async function enviarArquivosRede() {
   }
 }
 
-async function carregarArquivosKMZ() {
+
+    arquivos.forEach((arquivo) => {
+    
+    async function carregarArquivosKMZ() {
   const lista = document.getElementById("listaArquivosKMZ");
 
   lista.textContent = "Carregando arquivos KMZ...";
@@ -2218,7 +2221,8 @@ async function carregarArquivosKMZ() {
         "border-radius:9px;padding:13px;margin-bottom:10px;";
 
       const nome = document.createElement("div");
-      nome.style.cssText = "font-weight:bold;overflow-wrap:anywhere;";
+      nome.style.cssText =
+        "font-weight:bold;overflow-wrap:anywhere;";
       nome.textContent = arquivo.nome_arquivo || "KMZ sem nome";
 
       const detalhes = document.createElement("div");
@@ -2235,8 +2239,66 @@ async function carregarArquivosKMZ() {
         " | Registros: " + (arquivo.quantidade_registros || 0) +
         " | Data: " + data;
 
+      const botao = document.createElement("button");
+
+      botao.textContent = "EXCLUIR KMZ";
+      botao.style.cssText =
+        "width:100%;margin-top:12px;background:#D32F2F;" +
+        "color:white;padding:12px;border-radius:8px;";
+
+      botao.addEventListener("click", async () => {
+        const confirmar = confirm(
+          "ATENÇÃO!\n\nDeseja realmente excluir esta importação?\n\n" +
+          arquivo.nome_arquivo +
+          "\n\nOs dispositivos e as associações deste KMZ também serão excluídos.\n" +
+          "A BDGD será preservada."
+        );
+
+        if (!confirmar) return;
+
+        botao.disabled = true;
+        botao.textContent = "EXCLUINDO...";
+
+        try {
+          const resultado = await supabaseClient.functions.invoke(
+            "excluir-kmz",
+            {
+              body: {
+                arquivo_id: arquivo.id
+              }
+            }
+          );
+
+          if (resultado.error) {
+            throw new Error(resultado.error.message);
+          }
+
+          if (!resultado.data?.sucesso) {
+            throw new Error(
+              resultado.data?.mensagem || "Não foi possível excluir o KMZ."
+            );
+          }
+
+          alert(
+            "KMZ excluído com sucesso!\n\nDispositivos removidos: " +
+            resultado.data.dispositivos_excluidos
+          );
+
+          await carregarArquivosKMZ();
+
+        } catch (erro) {
+          console.error("Erro ao excluir KMZ:", erro);
+          alert("Erro ao excluir: " + erro.message);
+
+          botao.disabled = false;
+          botao.textContent = "EXCLUIR KMZ";
+        }
+      });
+
       item.appendChild(nome);
       item.appendChild(detalhes);
+      item.appendChild(botao);
+
       lista.appendChild(item);
     });
 
@@ -2246,7 +2308,6 @@ async function carregarArquivosKMZ() {
       "Erro ao consultar arquivos KMZ: " + erro.message;
   }
 }
-    
 </script>
 
 </body>
