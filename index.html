@@ -1435,63 +1435,6 @@ async function enviarArquivosRede() {
     if (!resultadoBDGD.data?.sucesso) {
       throw new Error(
         resultadoBDGD.data?.erro || "Falha na importação BDGD."
-      );
-    }
-
-    const arquivoBDGDId = resultadoBDGD.data.arquivo_id;
-
-    if (!arquivoBDGDId) {
-      throw new Error(
-        "A BDGD foi importada, mas não retornou o ID do arquivo."
-      );
-    }
-
-    bdgdImportada = true;
-
-    mensagem.textContent =
-      "BDGD importada! Enviando arquivo operacional...";
-
-    const uploadKMZ = await supabaseClient.storage
-      .from("arquivos-kmz")
-      .upload(caminhoKMZ, arquivoKMZ, {
-        contentType: "application/vnd.google-earth.kmz",
-        upsert: false
-      });
-
-    if (uploadKMZ.error) {
-      throw new Error(
-        "Erro no envio operacional: " + uploadKMZ.error.message
-      );
-    }
-
-    mensagem.textContent =
-      "Importando dispositivos e preparando o cruzamento...";
-
-    const resultadoKMZ = await supabaseClient.functions.invoke(
-      "importar-kmz",
-      {
-        body: {
-          municipio_id: municipioId,
-          storage_path: caminhoKMZ,
-          storage_bucket: "arquivos-kmz",
-          arquivo_bdgd_id: arquivoBDGDId
-        }
-      }
-    );
-
-    if (resultadoKMZ.error) {
-      throw new Error(
-        "Erro na importação operacional: " + resultadoKMZ.error.message
-      );
-    }
-
-    if (!resultadoKMZ.data?.sucesso) {
-      throw new Error(
-        resultadoKMZ.data?.erro || "Falha na importação operacional."
-      );
-    }
-
-    const dados = resultadoKMZ.data;
 
 
 async function enviarArquivosRede() {
