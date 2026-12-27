@@ -751,33 +751,31 @@ async function sairSistema() {
   }
 }
 
+
 async function cadastrarMunicipio() {
   const nome = document.getElementById("municipioNome").value.trim();
   const uf = document.getElementById("municipioUF").value.trim().toUpperCase();
-  const codigo = document.getElementById("municipioIBGE").value.trim();
   const mensagem = document.getElementById("mensagemMunicipios");
 
-  if (!nome || !uf || !codigo) {
-    mensagem.textContent = "Preencha todos os campos.";
+  if (!nome || !uf) {
+    mensagem.textContent = "Informe o município e o estado.";
     return;
   }
 
-  if (uf.length !== 2 || !/^\d{7}$/.test(codigo)) {
-    mensagem.textContent = "Confira a UF e o código IBGE.";
+  if (!/^[A-Z]{2}$/.test(uf)) {
+    mensagem.textContent = "Informe uma UF válida com duas letras.";
     return;
   }
 
   mensagem.textContent = "Cadastrando município...";
 
   try {
-    const { data, error } = await supabaseClient
+    const { error } = await supabaseClient
       .from("municipios")
       .insert([{
         nome: nome,
-        uf: uf,
-        codigo_ibge: codigo
-      }])
-      .select("id, nome, uf, codigo_ibge");
+        uf: uf
+      }]);
 
     if (error) throw error;
 
@@ -785,15 +783,15 @@ async function cadastrarMunicipio() {
 
     document.getElementById("municipioNome").value = "";
     document.getElementById("municipioUF").value = "";
-    document.getElementById("municipioIBGE").value = "";
 
     await carregarMunicipios();
 
   } catch (erro) {
     console.error("Erro ao cadastrar município:", erro);
-    mensagem.textContent = "Erro ao cadastrar. Verifique se o município já existe e se sua sessão ADM está ativa.";
+    mensagem.textContent = "Erro ao cadastrar município. Verifique se já existe e se sua sessão ADM está ativa.";
   }
 }
+
 
 async function carregarMunicipios() {
   const mensagem = document.getElementById("mensagemMunicipios");
