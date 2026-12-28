@@ -1788,7 +1788,21 @@ camadaNomesLugares = L.tileLayer(
       );
     }
 
-    setTimeout(() => mapaLeaflet.invalidateSize(), 250);
+    setTimeout(() => {
+  mapaLeaflet.invalidateSize({ animate: false });
+
+  if (camadaAlimentador) {
+    const limites = camadaAlimentador.getBounds();
+
+    if (limites.isValid()) {
+      mapaLeaflet.fitBounds(limites, {
+        padding: [25, 25],
+        maxZoom: 17,
+        animate: false
+      });
+    }
+  }
+}, 300);
 
     status.textContent =
       data.dispositivos.length + " dispositivos exibidos no alimentador " +
