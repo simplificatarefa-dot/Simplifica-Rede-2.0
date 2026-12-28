@@ -1505,11 +1505,8 @@ async function carregarSugestoesDispositivos(numero, consultaAtual) {
       botao.className = "sugestao-dispositivo";
 
       botao.textContent =
-        (item.numero || "Sem número") +
-        " — " + (item.tipo || "Não informado") +
-        " — " + (item.municipio || "Município não informado") +
-        (item.uf ? "/" + item.uf : "");
-
+  (item.numero || "Sem número") +
+  " — " + (item.tipo || "Não informado");
       botao.addEventListener("click", () => {
         document.getElementById("numeroBusca").value = item.numero;
 
