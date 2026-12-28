@@ -1487,11 +1487,35 @@ async function localizarDispositivo() {
         zoomControl: true
       });
 
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 20,
-        attribution: '&copy; OpenStreetMap'
-      }).addTo(mapaLeaflet);
-    }
+      // MAPA NORMAL
+camadaMapaNormal = L.tileLayer(
+  "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+  {
+    maxZoom: 20,
+    attribution: '&copy; OpenStreetMap'
+  }
+).addTo(mapaLeaflet);
+
+// IMAGEM DE SATÉLITE
+camadaMapaSatelite = L.tileLayer(
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  {
+    maxZoom: 19,
+    attribution: 'Tiles &copy; Esri'
+  }
+);
+
+// RUAS E NOMES SOBRE O SATÉLITE
+const camadaRuasSatelite = L.tileLayer(
+  "https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}.png",
+  {
+    maxZoom: 19,
+    attribution: '&copy; CARTO'
+  }
+);
+
+camadaMapaSatelite.addTo(mapaLeaflet);
+camadaRuasSatelite.addTo(mapaLeaflet);
 
     if (camadaAlimentador) {
       mapaLeaflet.removeLayer(camadaAlimentador);
