@@ -1426,7 +1426,20 @@ function tipoDoEquipamento(item) {
   }
   return tipo;
 }
+function abreviarTipoEquipamento(item) {
+  const tipo = tipoDoEquipamento(item)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase();
 
+  if (tipo.includes("CHAVE FACA")) return "FC";
+  if (tipo.includes("CHAVE FUSIVEL")) return "FU";
+  if (tipo.includes("RELIGADOR")) return "RL";
+  if (tipo.includes("TRANSFORMADOR")) return "TR";
+  if (tipo.includes("CAPACITOR")) return "BC";
+
+  return "EQ";
+  }
  
 async function localizarDispositivo() {
   if (!dispositivoAtual) return;
