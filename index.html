@@ -1300,11 +1300,18 @@ function excluirHistorico(numero) {
 }
 
 
-async function buscarDispositivo() {
+let temporizadorSugestoes = null;
+let numeroConsultaSugestoes = 0;
+
+async function buscarDispositivo(municipioId = null) {
   const campo = document.getElementById("numeroBusca");
   const numero = campo.value.trim();
   const mensagem = document.getElementById("mensagem");
   const resultado = document.getElementById("resultado");
+  const sugestoes = document.getElementById("sugestoesDispositivos");
+
+  sugestoes.style.display = "none";
+  sugestoes.replaceChildren();
 
   if (!numero) {
     mensagem.textContent = "Digite o número do equipamento.";
@@ -1330,19 +1337,19 @@ async function buscarDispositivo() {
   mensagem.textContent = "Buscando equipamento...";
 
   try {
+    const corpo = { numero: numero };
+
+    if (municipioId) {
+      corpo.municipio_id = municipioId;
+    }
+
     const { data, error } =
       await supabaseClient.functions.invoke(
         "buscar-dispositivo",
-        {
-          body: {
-            numero: numero
-          }
-        }
+        { body: corpo }
       );
 
-    if (error) {
-      throw error;
-    }
+    if (error) throw error;
 
     if (!data || !data.sucesso) {
       throw new Error(
@@ -1360,7 +1367,6 @@ async function buscarDispositivo() {
 
     const d = data.dispositivo;
 
-    // Identifica o tipo do equipamento
     let tipo = d.tipo || "";
 
     if (
@@ -1376,7 +1382,6 @@ async function buscarDispositivo() {
       }
     }
 
-    // Guarda todos os dados necessários para os botões
     dispositivoAtual = {
       numero: d.numero,
       numero_serie: d.numero_serie,
@@ -1396,7 +1401,6 @@ async function buscarDispositivo() {
       d.longitude !== null &&
       d.longitude !== undefined;
 
-    // Mostra somente as três informações
     texto.textContent =
       "DISPOSITIVO: " + (d.numero || numero) + "\n" +
       "TIPO: " + tipo + "\n" +
@@ -1423,7 +1427,99 @@ async function buscarDispositivo() {
   }
 }
 
+// ==========================================
+// SUGESTÕES AUTOMÁTICAS
+// ==========================================
 
+async function carregarSugestoesDispositivos(numero, consultaAtual) {
+  const container = document.getElementById("sugestoesDispositivos");
+
+  try {
+    const { data, error } =
+      await supabaseClient.functions.invoke(
+        "buscar-dispositivo",
+        {
+          body: {
+            acao: "sugestoes",
+            numero: numero
+          }
+        }
+      );
+
+    if (consultaAtual !== numeroConsultaSugestoes) return;
+
+    if (error) throw error;
+
+    if (!data || !data.sucesso) {
+      throw new Error(data?.erro || "Erro ao buscar sugestões.");
+    }
+
+    const lista = data.sugestoes || [];
+
+    container.replaceChildren();
+
+    if (lista.length === 0) {
+      container.style.display = "none";
+      return;
+    }
+
+    lista.forEach((item) => {
+      const botao = document.createElement("button");
+
+      botao.type = "button";
+      botao.className = "sugestao-dispositivo";
+
+      botao.textContent =
+        (item.numero || "Sem número") +
+        " — " + (item.tipo || "Não informado") +
+        " — " + (item.municipio || "Município não informado") +
+        (item.uf ? "/" + item.uf : "");
+
+      botao.addEventListener("click", () => {
+        document.getElementById("numeroBusca").value = item.numero;
+
+        buscarDispositivo(item.municipio_id);
+      });
+
+      container.appendChild(botao);
+    });
+
+    container.style.display = "block";
+
+  } catch (erro) {
+    console.error("Erro nas sugestões:", erro);
+    container.style.display = "none";
+  }
+}
+
+// Detecta o que está sendo digitado.
+document.getElementById("numeroBusca").addEventListener("input", (evento) => {
+  const numero = evento.target.value.trim();
+  const container = document.getElementById("sugestoesDispositivos");
+
+  clearTimeout(temporizadorSugestoes);
+
+  numeroConsultaSugestoes++;
+
+  const consultaAtual = numeroConsultaSugestoes;
+
+  container.replaceChildren();
+  container.style.display = "none";
+
+  if (numero.length < 2) return;
+
+  temporizadorSugestoes = setTimeout(() => {
+    carregarSugestoesDispositivos(numero, consultaAtual);
+  }, 350);
+});
+
+
+
+    
+      
+
+    
+  
 let mapaLeaflet = null;
   let camadaMapaNormal = null;
 let camadaMapaSatelite = null;
