@@ -1520,9 +1520,17 @@ camadaMapaSatelite = L.tileLayer(
     attribution: 'Tiles &copy; Esri'
   }
 );
-
-// RUAS E NOMES SOBRE O SATÉLITE
+// RUAS E RODOVIAS SOBRE O SATÉLITE
 camadaRuasSatelite = L.tileLayer(
+  "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",
+  {
+    maxZoom: 19,
+    attribution: '&copy; Esri'
+  }
+);
+
+// NOMES DE CIDADES E LUGARES
+camadaNomesLugares = L.tileLayer(
   "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
   {
     maxZoom: 19,
