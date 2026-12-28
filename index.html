@@ -1625,15 +1625,16 @@ async function localizarDispositivo() {
       
 function mostrarEquipamentoNoMapa(item) {
   equipamentoSelecionadoMapa = item;
-  console.log("EQUIPAMENTO SELECIONADO:", item);
-console.log("NÚMERO RECEBIDO:", item.numero);
+
   const tipo = tipoDoEquipamento(item);
 
   document.getElementById("mapaPainelTitulo").textContent =
     tipo + " — " + (item.numero || "Sem número");
+
   document.getElementById("mapaPainelDetalhe").textContent =
     "DISPOSITIVO: " + (item.numero || "Não informado") +
     (item.numero_serie ? " | SÉRIE: " + item.numero_serie : "");
+
   document.getElementById("mapaPainel").style.display = "block";
 }
 
