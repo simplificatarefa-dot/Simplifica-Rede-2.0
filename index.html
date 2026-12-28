@@ -1541,19 +1541,22 @@ document.getElementById("numeroBusca").addEventListener("input", (evento) => {
   container.replaceChildren();
   container.style.display = "none";
 
+  // LIMPA O RESULTADO ANTERIOR
+  dispositivoAtual = null;
+
+  document.getElementById("resultado").style.display = "none";
+
+  document.getElementById("botaoLocalizar").disabled = true;
+  document.getElementById("botaoNavegar").disabled = true;
+
   if (numero.length < 2) return;
 
   temporizadorSugestoes = setTimeout(() => {
     carregarSugestoesDispositivos(numero, consultaAtual);
-  }, 350);
+  }, 180);
 });
 
-
-
-    
-      
-
-    
+   
   
 let mapaLeaflet = null;
   let camadaMapaNormal = null;
