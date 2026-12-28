@@ -1675,19 +1675,25 @@ camadaNomesLugares = L.tileLayer(
 
   if (!modoSatelite) {
     mapaLeaflet.removeLayer(camadaMapaNormal);
+
     camadaMapaSatelite.addTo(mapaLeaflet);
     camadaRuasSatelite.addTo(mapaLeaflet);
+    camadaNomesLugares.addTo(mapaLeaflet);
+
     modoSatelite = true;
   } else {
+    mapaLeaflet.removeLayer(camadaNomesLugares);
     mapaLeaflet.removeLayer(camadaRuasSatelite);
     mapaLeaflet.removeLayer(camadaMapaSatelite);
+
     camadaMapaNormal.addTo(mapaLeaflet);
+
     modoSatelite = false;
   }
 
   document.getElementById("botaoMapaSatelite").textContent =
     modoSatelite ? "MAPA NORMAL" : "SATÉLITE + RUAS";
-}
+  }
       
 function mostrarEquipamentoNoMapa(item) {
   equipamentoSelecionadoMapa = item;
