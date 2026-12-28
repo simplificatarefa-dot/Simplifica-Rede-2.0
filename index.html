@@ -1506,7 +1506,7 @@ camadaMapaSatelite = L.tileLayer(
 );
 
 // RUAS E NOMES SOBRE O SATÉLITE
-const camadaRuasSatelite = L.tileLayer(
+camadaRuasSatelite = L.tileLayer(
   "https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}.png",
   {
     maxZoom: 19,
@@ -1514,8 +1514,6 @@ const camadaRuasSatelite = L.tileLayer(
   }
 );
 
-camadaMapaSatelite.addTo(mapaLeaflet);
-camadaRuasSatelite.addTo(mapaLeaflet);
 
     if (camadaAlimentador) {
       mapaLeaflet.removeLayer(camadaAlimentador);
