@@ -1427,6 +1427,7 @@ function tipoDoEquipamento(item) {
   return tipo;
 }
 
+ 
 async function localizarDispositivo() {
   if (!dispositivoAtual) return;
 
@@ -1470,6 +1471,7 @@ async function localizarDispositivo() {
       mapaLeaflet = L.map("mapaLeaflet", {
         zoomControl: true
       });
+
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 20,
         attribution: '&copy; OpenStreetMap'
@@ -1480,31 +1482,41 @@ async function localizarDispositivo() {
       mapaLeaflet.removeLayer(camadaAlimentador);
       camadaAlimentador = null;
     }
+
     marcadoresDispositivos.forEach(m => mapaLeaflet.removeLayer(m));
     marcadoresDispositivos = [];
 
     const geometria = data.alimentador.geometria;
+
     if (!geometria || !geometria.coordinates) {
       throw new Error("O traçado deste alimentador não foi encontrado.");
     }
 
     camadaAlimentador = L.geoJSON(geometria, {
       style: {
-  color: "#55C8FF",
-  weight: 5,
-  opacity: 0.9
+        color: "#55C8FF",
+        weight: 5,
+        opacity: 0.9
       }
     }).addTo(mapaLeaflet);
 
     const iconeNormal = L.divIcon({
       className: "",
       html: '<div class="mapa-marcador-dispositivo"></div>',
-      iconSize: [11, 11],
-      iconAnchor: [5, 5]
+      iconSize: [15, 15],
+      iconAnchor: [7, 7]
     });
-    const iconeSelecionado = L.divIcon({
+
+    const iconeClicado = L.divIcon({
       className: "",
       html: '<div class="mapa-marcador-selecionado"></div>',
+      iconSize: [25, 25],
+      iconAnchor: [12, 12]
+    });
+
+    const iconePesquisado = L.divIcon({
+      className: "",
+      html: '<div class="mapa-marcador-pesquisado"></div>',
       iconSize: [25, 25],
       iconAnchor: [12, 12]
     });
@@ -1513,38 +1525,74 @@ async function localizarDispositivo() {
     let marcadorPrincipal = null;
 
     data.dispositivos.forEach(item => {
-      console.log("TESTE DOS DISPOSITIVOS:", data.dispositivos.slice(0, 10));
       if (item.latitude == null || item.longitude == null) return;
 
-      const selecionado = String(item.numero) === numeroPesquisado;
+      const pesquisado = String(item.numero) === numeroPesquisado;
+
       const marcador = L.marker(
         [Number(item.latitude), Number(item.longitude)],
-        { icon: selecionado ? iconeSelecionado : iconeNormal }
+        {
+          icon: pesquisado ? iconePesquisado : iconeNormal,
+          zIndexOffset: pesquisado ? 500 : 0
+        }
       ).addTo(mapaLeaflet);
 
-      marcador.on("click", () => mostrarEquipamentoNoMapa(item));
+      marcador.itemDispositivo = item;
+      marcador.ehPesquisado = pesquisado;
+
+      marcador.bindTooltip(
+        "<b>" + abreviarTipoEquipamento(item) + "</b>" +
+        (item.numero ? " " + item.numero : ""),
+        {
+          direction: "top",
+          offset: [0, -12],
+          permanent: false,
+          opacity: 1
+        }
+      );
+
+      marcador.on("click", () => {
+        marcadoresDispositivos.forEach(outro => {
+          if (outro.ehPesquisado) {
+            outro.setIcon(iconePesquisado);
+            outro.setZIndexOffset(500);
+          } else {
+            outro.setIcon(iconeNormal);
+            outro.setZIndexOffset(0);
+          }
+        });
+
+        if (!marcador.ehPesquisado) {
+          marcador.setIcon(iconeClicado);
+          marcador.setZIndexOffset(1000);
+        }
+
+        mostrarEquipamentoNoMapa(item);
+        marcador.openTooltip();
+      });
+
       marcadoresDispositivos.push(marcador);
 
-      if (selecionado) marcadorPrincipal = marcador;
+      if (pesquisado) marcadorPrincipal = marcador;
     });
 
     const pontos = camadaAlimentador.getBounds();
+
     if (pontos.isValid()) {
       mapaLeaflet.fitBounds(pontos, { padding: [25, 25] });
     } else if (marcadorPrincipal) {
       mapaLeaflet.setView(marcadorPrincipal.getLatLng(), 16);
     }
 
-    if (marcadorPrincipal) {
-      mostrarEquipamentoNoMapa(data.dispositivo);
-    } else {
-      mostrarEquipamentoNoMapa(data.dispositivo);
-      if (data.dispositivo.latitude != null && data.dispositivo.longitude != null) {
-        mapaLeaflet.setView(
-          [Number(data.dispositivo.latitude), Number(data.dispositivo.longitude)],
-          17
-        );
-      }
+    mostrarEquipamentoNoMapa(data.dispositivo);
+
+    if (!marcadorPrincipal &&
+        data.dispositivo.latitude != null &&
+        data.dispositivo.longitude != null) {
+      mapaLeaflet.setView(
+        [Number(data.dispositivo.latitude), Number(data.dispositivo.longitude)],
+        17
+      );
     }
 
     setTimeout(() => mapaLeaflet.invalidateSize(), 250);
@@ -1552,6 +1600,7 @@ async function localizarDispositivo() {
     status.textContent =
       data.dispositivos.length + " dispositivos exibidos no alimentador " +
       data.alimentador.codigo + ".";
+
     iniciarGPSMapa();
 
   } catch (erro) {
@@ -1560,6 +1609,7 @@ async function localizarDispositivo() {
   }
 }
 
+      
 function mostrarEquipamentoNoMapa(item) {
   equipamentoSelecionadoMapa = item;
   console.log("EQUIPAMENTO SELECIONADO:", item);
