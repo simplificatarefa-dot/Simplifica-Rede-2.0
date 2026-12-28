@@ -1502,6 +1502,7 @@ async function localizarDispositivo() {
     let marcadorPrincipal = null;
 
     data.dispositivos.forEach(item => {
+      console.log("TESTE DOS DISPOSITIVOS:", data.dispositivos.slice(0, 10));
       if (item.latitude == null || item.longitude == null) return;
 
       const selecionado = String(item.numero) === numeroPesquisado;
