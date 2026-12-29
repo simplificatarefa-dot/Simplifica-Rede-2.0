@@ -1997,7 +1997,24 @@ camadaNomesLugares = L.tileLayer(
   document.getElementById("botaoMapaSatelite").textContent =
     modoSatelite ? "MAPA NORMAL" : "SATÉLITE + RUAS";
   }
-      
+
+
+function atualizarBaloesPorZoom() {
+  if (!mapaLeaflet) return;
+
+  const zoom = mapaLeaflet.getZoom();
+  const mostrarBaloes = zoom >= 16;
+
+  marcadoresDispositivos.forEach(marcador => {
+    if (mostrarBaloes) {
+      marcador.openTooltip();
+    } else {
+      marcador.closeTooltip();
+    }
+  });
+}
+
+  
 function mostrarEquipamentoNoMapa(item) {
   equipamentoSelecionadoMapa = item;
 
