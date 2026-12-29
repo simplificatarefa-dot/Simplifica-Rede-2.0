@@ -1926,6 +1926,11 @@ camadaNomesLugares = L.tileLayer(
       if (pesquisado) marcadorPrincipal = marcador;
     });
 
+
+mapaLeaflet.off("zoomend", atualizarBaloesPorZoom);
+mapaLeaflet.on("zoomend", atualizarBaloesPorZoom);
+
+    
     const pontos = camadaAlimentador.getBounds();
 
     if (pontos.isValid()) {
