@@ -2347,30 +2347,28 @@ async function decidirRenovacao(id, decisao) {
   }
 }
 
-atualizarHistorico();
 
-async function iniciarComAnimacao() {
-  const inicio = Date.now();
-
-  try {
-    await restaurarSessao();
-  } catch (erro) {
-    console.error("Erro ao restaurar sessão:", erro);
-  }
-
-  const tempoDecorrido = Date.now() - inicio;
-  const tempoRestante = Math.max(0, 2000 - tempoDecorrido);
-
-  setTimeout(() => {
-    const abertura = document.getElementById("telaAbertura");
-
-    if (abertura) {
-      abertura.classList.add("ocultar");
-    }
-  }, tempoRestante);
+// ATUALIZA O HISTÓRICO SEM IMPEDIR A ABERTURA
+try {
+  atualizarHistorico();
+} catch (erro) {
+  console.error("Erro ao atualizar histórico:", erro);
 }
 
-iniciarComAnimacao();
+// ESCONDE A TELA DE ABERTURA APÓS 2 SEGUNDOS
+setTimeout(() => {
+  const abertura = document.getElementById("telaAbertura");
+
+  if (abertura) {
+    abertura.classList.add("ocultar");
+  }
+}, 2000);
+
+// RESTAURA A SESSÃO EM PARALELO
+restaurarSessao().catch(erro => {
+  console.error("Erro ao restaurar sessão:", erro);
+});
+
 
     
 async function enviarArquivosRede() {
