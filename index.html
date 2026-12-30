@@ -2840,6 +2840,108 @@ async function enviarArquivosRede() {
       "Erro ao consultar arquivos KMZ: " + erro.message;
   }
 }
+  
+async function enviarBDGDEstadual() {
+  const arquivo1 = document.getElementById("arquivoEstadual1").files[0];
+  const arquivo2 = document.getElementById("arquivoEstadual2").files[0];
+  const mensagem = document.getElementById("mensagemBDGDEstadual");
+  const botao = document.querySelector(
+    '#importacaoBDGDEstadual button[onclick="enviarBDGDEstadual()"]'
+  );
+
+  if (!arquivo1 || !arquivo2) {
+    mensagem.textContent = "Selecione os dois arquivos KMZ estaduais.";
+    return;
+  }
+
+  if (
+    !arquivo1.name.toLowerCase().endsWith(".kmz") ||
+    !arquivo2.name.toLowerCase().endsWith(".kmz")
+  ) {
+    mensagem.textContent = "Os dois arquivos precisam estar no formato KMZ.";
+    return;
+  }
+
+  if (!botao) {
+    mensagem.textContent = "Botão de envio não encontrado.";
+    return;
+  }
+
+  botao.disabled = true;
+
+  let caminho1 = null;
+
+  try {
+    const { data: sessaoData, error: erroSessao } =
+      await supabaseClient.auth.getSession();
+
+    if (erroSessao || !sessaoData.session) {
+      throw new Error("Sua sessão expirou. Entre novamente no sistema.");
+    }
+
+    const identificador = Date.now();
+
+    function nomeSeguro(nome) {
+      return nome.replace(/[^\w.-]/g, "_");
+    }
+
+    caminho1 =
+      "estadual/" + identificador + "_1_" + nomeSeguro(arquivo1.name);
+
+    const caminho2 =
+      "estadual/" + identificador + "_2_" + nomeSeguro(arquivo2.name);
+
+    mensagem.textContent = "Enviando primeiro KMZ estadual...";
+
+    const envio1 = await supabaseClient.storage
+      .from("arquivos-bdgd")
+      .upload(caminho1, arquivo1, {
+        contentType: "application/vnd.google-earth.kmz",
+        upsert: false
+      });
+
+    if (envio1.error) {
+      throw new Error("Falha no primeiro arquivo: " + envio1.error.message);
+    }
+
+    mensagem.textContent = "Enviando segundo KMZ estadual...";
+
+    const envio2 = await supabaseClient.storage
+      .from("arquivos-bdgd")
+      .upload(caminho2, arquivo2, {
+        contentType: "application/vnd.google-earth.kmz",
+        upsert: false
+      });
+
+    if (envio2.error) {
+      await supabaseClient.storage
+        .from("arquivos-bdgd")
+        .remove([caminho1]);
+
+      caminho1 = null;
+
+      throw new Error("Falha no segundo arquivo: " + envio2.error.message);
+    }
+
+    mensagem.textContent =
+      "Os dois KMZ estaduais foram enviados com sucesso. " +
+      "Aguarde a próxima etapa de análise.";
+
+    console.log("KMZ estadual 1:", caminho1);
+    console.log("KMZ estadual 2:", caminho2);
+
+  } catch (erro) {
+    console.error("Erro no envio estadual:", erro);
+
+    mensagem.textContent =
+      "Erro no envio: " +
+      (erro instanceof Error ? erro.message : String(erro));
+
+  } finally {
+    botao.disabled = false;
+  }
+}
+
 </script>
 
 </body>
