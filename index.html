@@ -819,15 +819,14 @@ footer strong {
   <div id="listaMunicipios" class="mensagem"></div>
 </section>
 
-
 <section class="card">
   <h2>Importação BDGD Estadual</h2>
 
   <p class="descricao">
-    Envie os arquivos estaduais da BDGD para cadastrar
-    os alimentadores e suas geometrias nos municípios.
+    Selecione as quatro partes da BDGD estadual.
   </p>
 
+  <label>Quatro arquivos estaduais (KMZ)</label>
   <input
     id="arquivosBDGDEstadual"
     type="file"
@@ -835,16 +834,27 @@ footer strong {
     multiple
   >
 
+  <p class="descricao">
+    Arquivo adicional de Santo Ângelo (KMZ), se necessário.
+  </p>
+
+  <input
+    id="arquivoBDGDSantoAngelo"
+    type="file"
+    accept=".kmz"
+  >
+
   <button
     class="botao-buscar"
     onclick="importarBDGDEstadual()">
-    IMPORTAR BDGD ESTADUAL
+    IMPORTAR BDGD
   </button>
 
   <div id="mensagemBDGDEstadual" class="mensagem">
-    Selecione os arquivos BDGD estaduais.
+    Selecione os arquivos da BDGD.
   </div>
 </section>
+
 
 <section class="card">
   <h2>Importação KMZ Operacional</h2>
