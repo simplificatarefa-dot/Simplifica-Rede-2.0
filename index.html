@@ -1089,6 +1089,35 @@ window.addEventListener("beforeinstallprompt", (evento) => {
   }
 });
 
+async function executarLimpezaBDGD() {
+  const botao = document.getElementById("executarLimpezaBDGD");
+
+  try {
+    alert("Iniciando verificação da sessão...");
+
+    botao.disabled = true;
+
+    const { data, error } =
+      await supabaseClient.functions.invoke(
+        "limpar-arquivos-bdgd",
+        { body: {} }
+      );
+
+    if (error) {
+      throw error;
+    }
+
+    alert(JSON.stringify(data, null, 2));
+
+  } catch (erro) {
+    console.error("Erro na limpeza:", erro);
+    alert("Erro: " + erro.message);
+
+  } finally {
+    botao.disabled = false;
+  }
+}
+  
 async function instalarAplicativo() {
   if (!instalacaoPendente) return;
 
