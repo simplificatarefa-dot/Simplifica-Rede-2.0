@@ -856,6 +856,35 @@ footer strong {
 </section>
 
 
+<section class="card" id="importacaoBDGDMunicipal">
+  <h2>Importação BDGD Municipal</h2>
+
+  <p class="descricao">
+    Importe a BDGD municipal de Santo Ângelo.
+    Este envio é independente dos arquivos estaduais
+    e não importa equipamentos operacionais.
+  </p>
+
+  <p class="descricao">Arquivo BDGD de Santo Ângelo</p>
+
+  <input
+    id="arquivoBDGDMunicipal"
+    type="file"
+    accept=".kmz"
+  >
+
+  <button
+    class="botao-buscar"
+    onclick="enviarBDGDMunicipal()"
+  >
+    IMPORTAR BDGD DE SANTO ÂNGELO
+  </button>
+
+  <div id="mensagemBDGDMunicipal" class="mensagem">
+    Selecione o arquivo Santo Ângelo - BDGD.kmz.
+  </div>
+</section>
+
 <section class="card" id="importacaoBDGDEstadual">
   <h2>Importação BDGD Estadual</h2>
 
@@ -2858,18 +2887,11 @@ async function enviarArquivosRede() {
 }
   
 
-async function enviarBDGDEstadual() {
-  const arquivos = [
-    document.getElementById("arquivoEstadual1").files[0],
-    document.getElementById("arquivoEstadual2").files[0],
-    document.getElementById("arquivoEstadual3").files[0],
-    document.getElementById("arquivoEstadual4").files[0]
-  ];
-
-  const mensagem = document.getElementById("mensagemBDGDEstadual");
-
+async function enviarBDGDMunicipal() {
+  const arquivo = document.getElementById("arquivoBDGDMunicipal").files[0];
+  const mensagem = document.getElementById("mensagemBDGDMunicipal");
   const botao = document.querySelector(
-    '#importacaoBDGDEstadual button[onclick="enviarBDGDEstadual()"]'
+    '#importacaoBDGDMunicipal button[onclick="enviarBDGDMunicipal()"]'
   );
 
   const municipioId =
@@ -2881,28 +2903,22 @@ async function enviarBDGDEstadual() {
     return;
   }
 
-  if (arquivos.some(arquivo => !arquivo)) {
-    mensagem.textContent =
-      "Selecione as quatro partes estaduais.";
+  if (!arquivo) {
+    mensagem.textContent = "Selecione o arquivo BDGD municipal.";
     return;
   }
 
-  for (let i = 0; i < arquivos.length; i++) {
-    if (!arquivos[i].name.toLowerCase().endsWith(".kmz")) {
-      mensagem.textContent =
-        "O arquivo da parte " + (i + 1) + " precisa ser KMZ.";
-      return;
-    }
+  if (!arquivo.name.toLowerCase().endsWith(".kmz")) {
+    mensagem.textContent = "O arquivo precisa estar no formato KMZ.";
+    return;
   }
 
   if (!botao) {
-    mensagem.textContent = "Botão de envio não encontrado.";
+    mensagem.textContent = "Botão de importação não encontrado.";
     return;
   }
 
   botao.disabled = true;
-
-  const caminhos = [];
 
   try {
     mensagem.textContent = "Verificando sua sessão...";
@@ -2911,117 +2927,74 @@ async function enviarBDGDEstadual() {
       await supabaseClient.auth.getSession();
 
     if (erroSessao || !sessaoData.session) {
+      throw new Error("Sua sessão expirou. Entre novamente no sistema.");
+    }
+
+    const nomeSeguro = arquivo.name.normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^\w.-]/g, "_");
+
+    const caminho =
+      municipioId + "/" + Date.now() + "_BDGD_" + nomeSeguro;
+
+    mensagem.textContent = "Enviando BDGD municipal...";
+
+    const envio = await supabaseClient.storage
+      .from("arquivos-bdgd")
+      .upload(caminho, arquivo, {
+        contentType: "application/vnd.google-earth.kmz",
+        upsert: false
+      });
+
+    if (envio.error) {
       throw new Error(
-        "Sua sessão expirou. Entre novamente no sistema."
+        "Falha no envio: " + envio.error.message
       );
     }
 
-    const identificador = Date.now();
-
-    function nomeSeguro(nome) {
-      return nome
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^\w.-]/g, "_");
-    }
-
-    // Envia cada parte separadamente.
-    for (let i = 0; i < arquivos.length; i++) {
-      const arquivo = arquivos[i];
-
-      const caminho =
-        "estadual/" +
-        identificador +
-        "_parte_" +
-        (i + 1) +
-        "_" +
-        nomeSeguro(arquivo.name);
-
-      mensagem.textContent =
-        "Enviando parte " +
-        (i + 1) +
-        " de 4: " +
-        arquivo.name;
-
-      const envio = await supabaseClient.storage
-        .from("arquivos-bdgd")
-        .upload(caminho, arquivo, {
-          contentType: "application/vnd.google-earth.kmz",
-          upsert: false
-        });
-
-      if (envio.error) {
-        throw new Error(
-          "Falha no envio da parte " +
-          (i + 1) +
-          ": " +
-          envio.error.message
-        );
-      }
-
-      caminhos.push(caminho);
-    }
-
     mensagem.textContent =
-      "Quatro arquivos enviados! Iniciando análise estadual...";
+      "Arquivo enviado! Importando alimentadores de Santo Ângelo...";
 
     const resultado = await supabaseClient.functions.invoke(
-      "previsualizar-bdgd-estadual",
+      "importar-bdgd",
       {
         body: {
-          storage_paths: caminhos,
-          municipio_id: municipioId
+          municipio_id: municipioId,
+          storage_path: caminho,
+          storage_bucket: "arquivos-bdgd"
         }
       }
     );
 
     if (resultado.error) {
-      throw new Error(
-        "Erro ao executar a prévia: " +
-        resultado.error.message
-      );
+      throw new Error(resultado.error.message);
     }
 
     if (!resultado.data?.sucesso) {
       throw new Error(
-        resultado.data?.erro ||
-        "A análise não foi concluída."
+        resultado.data?.erro || "Falha na importação da BDGD."
       );
     }
 
     mensagem.textContent =
-      "PRÉVIA ESTADUAL CONCLUÍDA!\n\n" +
+      "BDGD MUNICIPAL IMPORTADA COM SUCESSO!\n\n" +
       JSON.stringify(resultado.data, null, 2);
 
-    console.log(
-      "Resultado da prévia estadual:",
-      resultado.data
-    );
-
-    console.log("Arquivos enviados:", caminhos);
+    console.log("Resultado BDGD municipal:", resultado.data);
 
   } catch (erro) {
-    console.error("Erro na prévia estadual:", erro);
+    console.error("Erro na BDGD municipal:", erro);
 
     mensagem.textContent =
-      "ERRO NA IMPORTAÇÃO OU ANÁLISE:\n" +
-      (erro instanceof Error
-        ? erro.message
-        : String(erro)) +
-      "\n\nArquivos enviados ao Storage: " +
-      caminhos.length +
-      " de 4.";
-
-    console.log(
-      "Caminhos dos arquivos enviados:",
-      caminhos
-    );
-
+      "ERRO NA IMPORTAÇÃO:\n" +
+      (erro instanceof Error ? erro.message : String(erro));
   } finally {
     botao.disabled = false;
   }
 }
 
+ 
+         
     
 
 </script>
