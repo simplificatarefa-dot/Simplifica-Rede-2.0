@@ -819,8 +819,65 @@ footer strong {
   <div id="listaMunicipios" class="mensagem"></div>
 </section>
 
+
 <section class="card">
-  <h2>Importação de arquivos</h2>
+  <h2>Importação BDGD Estadual</h2>
+
+  <p class="descricao">
+    Envie os arquivos estaduais da BDGD para cadastrar
+    os alimentadores e suas geometrias nos municípios.
+  </p>
+
+  <input
+    id="arquivosBDGDEstadual"
+    type="file"
+    accept=".kmz"
+    multiple
+  >
+
+  <button
+    class="botao-buscar"
+    onclick="importarBDGDEstadual()">
+    IMPORTAR BDGD ESTADUAL
+  </button>
+
+  <div id="mensagemBDGDEstadual" class="mensagem">
+    Selecione os arquivos BDGD estaduais.
+  </div>
+</section>
+
+<section class="card">
+  <h2>Importação KMZ Operacional</h2>
+
+  <p class="descricao">
+    Selecione o município e envie o arquivo KMZ
+    contendo os dispositivos da rede.
+  </p>
+
+  <label for="municipioImportacao">Município</label>
+  <select id="municipioImportacao">
+    <option value="">Carregue os municípios</option>
+  </select>
+
+  <p class="descricao">Arquivo operacional (KMZ)</p>
+
+  <input
+    id="arquivoOperacional"
+    type="file"
+    accept=".kmz"
+  >
+
+  <button
+    class="botao-buscar"
+    onclick="enviarArquivosOperacionais()">
+    IMPORTAR DISPOSITIVOS
+  </button>
+
+  <div id="mensagemImportacao" class="mensagem">
+    Selecione o município e o arquivo operacional.
+  </div>
+</section>
+
 
   <p class="descricao">
     Selecione o município e envie os arquivos para cruzamento dos dados da rede.
