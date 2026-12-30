@@ -2540,7 +2540,10 @@ restaurarSessao().catch(erro => {
     '#areaAdmin button[onclick="importarBDGDEstadual()"]'
   );
 
-  if (arquivosEstaduais.length !== 4) {
+  if (arquivosEstaduais.length < 1 || arquivosEstaduais.length > 4) {
+  mensagem.textContent = "Selecione de 1 a 4 arquivos estaduais da BDGD.";
+  return;
+  }
     mensagem.textContent =
       "Selecione exatamente os quatro arquivos estaduais da BDGD.";
     return;
