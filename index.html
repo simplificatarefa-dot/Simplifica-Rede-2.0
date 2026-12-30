@@ -619,8 +619,28 @@ footer strong {
     Localização e consulta de dispositivos
   </div>
 
-  </div>
+    </div>
+
+  <script>
+    window.addEventListener("load", function () {
+      const abertura = document.getElementById("telaAbertura");
+
+      if (abertura) {
+        abertura.classList.add("ocultar");
+      }
+    });
+
+    setTimeout(function () {
+      const abertura = document.getElementById("telaAbertura");
+
+      if (abertura) {
+        abertura.classList.add("ocultar");
+      }
+    }, 4000);
+  </script>
+
 <header>
+
   <div class="topo">
 
     <svg class="logo" viewBox="0 0 100 100"
