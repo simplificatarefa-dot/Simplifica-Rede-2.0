@@ -2508,16 +2508,16 @@ try {
   console.error("Erro ao atualizar histórico:", erro);
 }
 
-// ESCONDE A TELA DE ABERTURA APÓS 2 SEGUNDOS
+// Esconde a animação depois de 2 segundos.
 setTimeout(() => {
-  const abertura = document.getElementById("telaAbertura");
+  const telaAbertura = document.getElementById("telaAbertura");
 
-  if (abertura) {
-    abertura.classList.add("ocultar");
+  if (telaAbertura) {
+    telaAbertura.classList.add("ocultar");
   }
 }, 2000);
 
-// RESTAURA A SESSÃO EM PARALELO
+// Restaura a sessão sem bloquear a abertura do aplicativo.
 restaurarSessao().catch(erro => {
   console.error("Erro ao restaurar sessão:", erro);
 });
