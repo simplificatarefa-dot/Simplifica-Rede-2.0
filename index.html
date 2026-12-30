@@ -855,24 +855,40 @@ footer strong {
   </div>
 </section>
 
+
 <section class="card" id="importacaoBDGDEstadual">
   <h2>Importação BDGD Estadual</h2>
 
   <p class="descricao">
-    Envie os dois arquivos estaduais da BDGD para identificar
-    alimentadores e equipamentos dos municípios cadastrados.
+    Envie as quatro partes da BDGD estadual.
+    O sistema analisará cada arquivo separadamente
+    para reduzir o consumo de memória.
   </p>
 
-  <p class="descricao">Primeiro arquivo estadual</p>
+  <p class="descricao">Parte 1 de 4</p>
   <input
     id="arquivoEstadual1"
     type="file"
     accept=".kmz"
   >
 
-  <p class="descricao">Segundo arquivo estadual</p>
+  <p class="descricao">Parte 2 de 4</p>
   <input
     id="arquivoEstadual2"
+    type="file"
+    accept=".kmz"
+  >
+
+  <p class="descricao">Parte 3 de 4</p>
+  <input
+    id="arquivoEstadual3"
+    type="file"
+    accept=".kmz"
+  >
+
+  <p class="descricao">Parte 4 de 4</p>
+  <input
+    id="arquivoEstadual4"
     type="file"
     accept=".kmz"
   >
@@ -880,13 +896,16 @@ footer strong {
   <button
     class="botao-buscar"
     onclick="enviarBDGDEstadual()">
-    ENVIAR KMZ ESTADUAIS
+    ENVIAR 4 PARTES ESTADUAIS
   </button>
 
-  <div id="mensagemBDGDEstadual" class="mensagem">
-    Selecione os dois arquivos KMZ estaduais.
+  <div
+    id="mensagemBDGDEstadual"
+    class="mensagem">
+    Selecione as quatro partes estaduais.
   </div>
 </section>
+
 
   <section class="card">
   <h2>Gerenciar arquivos KMZ</h2>
