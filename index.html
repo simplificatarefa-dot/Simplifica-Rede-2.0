@@ -855,6 +855,39 @@ footer strong {
   </div>
 </section>
 
+<section class="card" id="importacaoBDGDEstadual">
+  <h2>Importação BDGD Estadual</h2>
+
+  <p class="descricao">
+    Envie os dois arquivos estaduais da BDGD para identificar
+    alimentadores e equipamentos dos municípios cadastrados.
+  </p>
+
+  <p class="descricao">Primeiro arquivo estadual</p>
+  <input
+    id="arquivoEstadual1"
+    type="file"
+    accept=".kmz"
+  >
+
+  <p class="descricao">Segundo arquivo estadual</p>
+  <input
+    id="arquivoEstadual2"
+    type="file"
+    accept=".kmz"
+  >
+
+  <button
+    class="botao-buscar"
+    onclick="enviarBDGDEstadual()">
+    ENVIAR KMZ ESTADUAIS
+  </button>
+
+  <div id="mensagemBDGDEstadual" class="mensagem">
+    Selecione os dois arquivos KMZ estaduais.
+  </div>
+</section>
+
   <section class="card">
   <h2>Gerenciar arquivos KMZ</h2>
 
