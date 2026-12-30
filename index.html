@@ -2844,7 +2844,9 @@ async function enviarArquivosRede() {
 async function enviarBDGDEstadual() {
   const arquivo1 = document.getElementById("arquivoEstadual1").files[0];
   const arquivo2 = document.getElementById("arquivoEstadual2").files[0];
+
   const mensagem = document.getElementById("mensagemBDGDEstadual");
+
   const botao = document.querySelector(
     '#importacaoBDGDEstadual button[onclick="enviarBDGDEstadual()"]'
   );
@@ -2870,8 +2872,11 @@ async function enviarBDGDEstadual() {
   botao.disabled = true;
 
   let caminho1 = null;
+  let caminho2 = null;
 
   try {
+    mensagem.textContent = "Verificando sua sessão...";
+
     const { data: sessaoData, error: erroSessao } =
       await supabaseClient.auth.getSession();
 
@@ -2888,7 +2893,7 @@ async function enviarBDGDEstadual() {
     caminho1 =
       "estadual/" + identificador + "_1_" + nomeSeguro(arquivo1.name);
 
-    const caminho2 =
+    caminho2 =
       "estadual/" + identificador + "_2_" + nomeSeguro(arquivo2.name);
 
     mensagem.textContent = "Enviando primeiro KMZ estadual...";
@@ -2901,7 +2906,9 @@ async function enviarBDGDEstadual() {
       });
 
     if (envio1.error) {
-      throw new Error("Falha no primeiro arquivo: " + envio1.error.message);
+      throw new Error(
+        "Falha no primeiro arquivo: " + envio1.error.message
+      );
     }
 
     mensagem.textContent = "Enviando segundo KMZ estadual...";
@@ -2920,27 +2927,58 @@ async function enviarBDGDEstadual() {
 
       caminho1 = null;
 
-      throw new Error("Falha no segundo arquivo: " + envio2.error.message);
+      throw new Error(
+        "Falha no segundo arquivo: " + envio2.error.message
+      );
     }
 
     mensagem.textContent =
-      "Os dois KMZ estaduais foram enviados com sucesso. " +
-      "Aguarde a próxima etapa de análise.";
+      "Arquivos enviados. Iniciando análise da prévia estadual...";
+
+    const resultado = await supabaseClient.functions.invoke(
+      "previsualizar-bdgd-estadual",
+      {
+        body: {
+          storage_path_1: caminho1,
+          storage_path_2: caminho2,
+          municipio_nome: "Roque Gonzales"
+        }
+      }
+    );
+
+    if (resultado.error) {
+      throw new Error(
+        "Erro ao executar a prévia: " + resultado.error.message
+      );
+    }
+
+    if (!resultado.data || resultado.data.sucesso !== true) {
+      throw new Error(
+        resultado.data?.erro || "A análise não foi concluída."
+      );
+    }
+
+    mensagem.textContent =
+      "PRÉVIA CONCLUÍDA COM SUCESSO\n\n" +
+      JSON.stringify(resultado.data, null, 2);
+
+    console.log("Resultado da prévia estadual:", resultado.data);
 
     console.log("KMZ estadual 1:", caminho1);
     console.log("KMZ estadual 2:", caminho2);
 
   } catch (erro) {
-    console.error("Erro no envio estadual:", erro);
+    console.error("Erro na prévia estadual:", erro);
 
     mensagem.textContent =
-      "Erro no envio: " +
+      "ERRO NA IMPORTAÇÃO OU ANÁLISE:\n" +
       (erro instanceof Error ? erro.message : String(erro));
 
   } finally {
     botao.disabled = false;
   }
 }
+
 
 </script>
 
