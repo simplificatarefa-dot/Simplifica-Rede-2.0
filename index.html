@@ -2857,9 +2857,14 @@ async function enviarArquivosRede() {
   }
 }
   
+
 async function enviarBDGDEstadual() {
-  const arquivo1 = document.getElementById("arquivoEstadual1").files[0];
-  const arquivo2 = document.getElementById("arquivoEstadual2").files[0];
+  const arquivos = [
+    document.getElementById("arquivoEstadual1").files[0],
+    document.getElementById("arquivoEstadual2").files[0],
+    document.getElementById("arquivoEstadual3").files[0],
+    document.getElementById("arquivoEstadual4").files[0]
+  ];
 
   const mensagem = document.getElementById("mensagemBDGDEstadual");
 
@@ -2867,17 +2872,27 @@ async function enviarBDGDEstadual() {
     '#importacaoBDGDEstadual button[onclick="enviarBDGDEstadual()"]'
   );
 
-  if (!arquivo1 || !arquivo2) {
-    mensagem.textContent = "Selecione os dois arquivos KMZ estaduais.";
+  const municipioId =
+    document.getElementById("municipioImportacao")?.value;
+
+  if (!municipioId) {
+    mensagem.textContent =
+      "Selecione Santo Ângelo no campo de município da importação.";
     return;
   }
 
-  if (
-    !arquivo1.name.toLowerCase().endsWith(".kmz") ||
-    !arquivo2.name.toLowerCase().endsWith(".kmz")
-  ) {
-    mensagem.textContent = "Os dois arquivos precisam estar no formato KMZ.";
+  if (arquivos.some(arquivo => !arquivo)) {
+    mensagem.textContent =
+      "Selecione as quatro partes estaduais.";
     return;
+  }
+
+  for (let i = 0; i < arquivos.length; i++) {
+    if (!arquivos[i].name.toLowerCase().endsWith(".kmz")) {
+      mensagem.textContent =
+        "O arquivo da parte " + (i + 1) + " precisa ser KMZ.";
+      return;
+    }
   }
 
   if (!botao) {
@@ -2887,8 +2902,7 @@ async function enviarBDGDEstadual() {
 
   botao.disabled = true;
 
-  let caminho1 = null;
-  let caminho2 = null;
+  const caminhos = [];
 
   try {
     mensagem.textContent = "Verificando sua sessão...";
@@ -2897,104 +2911,118 @@ async function enviarBDGDEstadual() {
       await supabaseClient.auth.getSession();
 
     if (erroSessao || !sessaoData.session) {
-      throw new Error("Sua sessão expirou. Entre novamente no sistema.");
+      throw new Error(
+        "Sua sessão expirou. Entre novamente no sistema."
+      );
     }
 
     const identificador = Date.now();
 
     function nomeSeguro(nome) {
-      return nome.replace(/[^\w.-]/g, "_");
+      return nome
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^\w.-]/g, "_");
     }
 
-    caminho1 =
-      "estadual/" + identificador + "_1_" + nomeSeguro(arquivo1.name);
+    // Envia cada parte separadamente.
+    for (let i = 0; i < arquivos.length; i++) {
+      const arquivo = arquivos[i];
 
-    caminho2 =
-      "estadual/" + identificador + "_2_" + nomeSeguro(arquivo2.name);
+      const caminho =
+        "estadual/" +
+        identificador +
+        "_parte_" +
+        (i + 1) +
+        "_" +
+        nomeSeguro(arquivo.name);
 
-    mensagem.textContent = "Enviando primeiro KMZ estadual...";
+      mensagem.textContent =
+        "Enviando parte " +
+        (i + 1) +
+        " de 4: " +
+        arquivo.name;
 
-    const envio1 = await supabaseClient.storage
-      .from("arquivos-bdgd")
-      .upload(caminho1, arquivo1, {
-        contentType: "application/vnd.google-earth.kmz",
-        upsert: false
-      });
-
-    if (envio1.error) {
-      throw new Error(
-        "Falha no primeiro arquivo: " + envio1.error.message
-      );
-    }
-
-    mensagem.textContent = "Enviando segundo KMZ estadual...";
-
-    const envio2 = await supabaseClient.storage
-      .from("arquivos-bdgd")
-      .upload(caminho2, arquivo2, {
-        contentType: "application/vnd.google-earth.kmz",
-        upsert: false
-      });
-
-    if (envio2.error) {
-      await supabaseClient.storage
+      const envio = await supabaseClient.storage
         .from("arquivos-bdgd")
-        .remove([caminho1]);
+        .upload(caminho, arquivo, {
+          contentType: "application/vnd.google-earth.kmz",
+          upsert: false
+        });
 
-      caminho1 = null;
+      if (envio.error) {
+        throw new Error(
+          "Falha no envio da parte " +
+          (i + 1) +
+          ": " +
+          envio.error.message
+        );
+      }
 
-      throw new Error(
-        "Falha no segundo arquivo: " + envio2.error.message
-      );
+      caminhos.push(caminho);
     }
 
     mensagem.textContent =
-      "Arquivos enviados. Iniciando análise da prévia estadual...";
+      "Quatro arquivos enviados! Iniciando análise estadual...";
 
     const resultado = await supabaseClient.functions.invoke(
       "previsualizar-bdgd-estadual",
       {
         body: {
-          storage_path_1: caminho1,
-          storage_path_2: caminho2,
-          municipio_nome: "Roque Gonzales"
+          storage_paths: caminhos,
+          municipio_id: municipioId
         }
       }
     );
 
     if (resultado.error) {
       throw new Error(
-        "Erro ao executar a prévia: " + resultado.error.message
+        "Erro ao executar a prévia: " +
+        resultado.error.message
       );
     }
 
-    if (!resultado.data || resultado.data.sucesso !== true) {
+    if (!resultado.data?.sucesso) {
       throw new Error(
-        resultado.data?.erro || "A análise não foi concluída."
+        resultado.data?.erro ||
+        "A análise não foi concluída."
       );
     }
 
     mensagem.textContent =
-      "PRÉVIA CONCLUÍDA COM SUCESSO\n\n" +
+      "PRÉVIA ESTADUAL CONCLUÍDA!\n\n" +
       JSON.stringify(resultado.data, null, 2);
 
-    console.log("Resultado da prévia estadual:", resultado.data);
+    console.log(
+      "Resultado da prévia estadual:",
+      resultado.data
+    );
 
-    console.log("KMZ estadual 1:", caminho1);
-    console.log("KMZ estadual 2:", caminho2);
+    console.log("Arquivos enviados:", caminhos);
 
   } catch (erro) {
     console.error("Erro na prévia estadual:", erro);
 
     mensagem.textContent =
       "ERRO NA IMPORTAÇÃO OU ANÁLISE:\n" +
-      (erro instanceof Error ? erro.message : String(erro));
+      (erro instanceof Error
+        ? erro.message
+        : String(erro)) +
+      "\n\nArquivos enviados ao Storage: " +
+      caminhos.length +
+      " de 4.";
+
+    console.log(
+      "Caminhos dos arquivos enviados:",
+      caminhos
+    );
 
   } finally {
     botao.disabled = false;
   }
 }
 
+    
 
 </script>
 
