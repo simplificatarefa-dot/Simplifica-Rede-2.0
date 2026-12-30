@@ -2561,13 +2561,10 @@ restaurarSessao().catch(erro => {
   );
 
   if (arquivosEstaduais.length < 1 || arquivosEstaduais.length > 4) {
-  mensagem.textContent = "Selecione de 1 a 4 arquivos estaduais da BDGD.";
+  mensagem.textContent =
+    "Selecione de 1 a 4 arquivos estaduais da BDGD.";
   return;
-  }
-    mensagem.textContent =
-      "Selecione exatamente os quatro arquivos estaduais da BDGD.";
-    return;
-  }
+}
 
   const todosArquivos = [
     ...arquivosEstaduais,
