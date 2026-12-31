@@ -2433,41 +2433,33 @@ restaurarSessao().catch(erro => {
   console.error("Erro ao restaurar sessão:", erro);
 });
 
- 
-
-      async function importarBDGDEstadual() {
-  const arquivosEstaduais = Array.from(
-    document.getElementById("arquivosBDGDEstadual").files
-  );
-
-  const arquivoSantoAngelo =
-    document.getElementById("arquivoBDGDSantoAngelo").files[0];
-
-  const mensagem = document.getElementById(
-    "mensagemBDGDEstadual"
-  );
+ async function importarBDGDEstadual() {
+  const mensagem = document.getElementById("mensagemBDGDEstadual");
 
   const botao = document.querySelector(
     '#areaAdmin button[onclick="importarBDGDEstadual()"]'
   );
 
-  if (arquivosEstaduais.length < 1 || arquivosEstaduais.length > 4) {
-  mensagem.textContent =
-    "Selecione de 1 a 4 arquivos estaduais da BDGD.";
-  return;
-}
+  const arquivosSelecionados = Array.from(
+    document.getElementById("arquivosBDGDEstadual").files
+  );
 
-  const todosArquivos = [
-    ...arquivosEstaduais,
+  const arquivoSantoAngelo =
+    document.getElementById("arquivoBDGDSantoAngelo")?.files?.[0];
+
+  const arquivos = [
+    ...arquivosSelecionados,
     ...(arquivoSantoAngelo ? [arquivoSantoAngelo] : [])
   ];
 
-  for (const arquivo of todosArquivos) {
-    if (!arquivo.name.toLowerCase().endsWith(".kmz")) {
-      mensagem.textContent =
-        "Todos os arquivos precisam estar no formato KMZ.";
-      return;
-    }
+  if (!arquivos.length) {
+    mensagem.textContent = "Selecione os arquivos BDGD municipais.";
+    return;
+  }
+
+  if (arquivos.length > 116) {
+    mensagem.textContent = "Selecione no máximo 116 arquivos municipais.";
+    return;
   }
 
   if (!botao) {
@@ -2475,32 +2467,257 @@ restaurarSessao().catch(erro => {
     return;
   }
 
+  if (!window.fflate) {
+    mensagem.textContent = "Biblioteca de leitura KMZ não carregada.";
+    return;
+  }
+
   botao.disabled = true;
 
-  try {
-    const arquivosParaImportar = [];
+  function normalizar(texto) {
+    return String(texto || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "");
+  }
 
-    for (let i = 0; i < arquivosEstaduais.length; i++) {
-      const arquivo = arquivosEstaduais[i];
+  function verificarResposta(resultado, descricao) {
+    if (resultado.error) {
+      throw new Error(descricao + ": " + resultado.error.message);
+    }
+
+    if (!resultado.data?.sucesso) {
+      throw new Error(
+        resultado.data?.erro ||
+        descricao + ": operação não concluída."
+      );
+    }
+
+    return resultado.data;
+  }
+
+  function extrairValor(atributos, nomes) {
+    const chaves = Object.keys(atributos);
+
+    for (const nome of nomes) {
+      const procurada = normalizar(nome);
+
+      const chave = chaves.find(
+        item => normalizar(item) === procurada
+      );
+
+      if (chave && atributos[chave] != null) {
+        const valor = String(atributos[chave]).trim();
+
+        if (valor) return valor;
+      }
+    }
+
+    return "";
+  }
+
+  function coordenadasLinha(linha) {
+    const elementos = linha.getElementsByTagNameNS("*", "coordinates");
+
+    if (!elementos.length) return [];
+
+    const texto = elementos[0].textContent.trim();
+
+    return texto
+      .split(/\s+/)
+      .map(ponto => {
+        const partes = ponto.split(",").map(Number);
+
+        if (
+          partes.length < 2 ||
+          !Number.isFinite(partes[0]) ||
+          !Number.isFinite(partes[1])
+        ) {
+          return null;
+        }
+
+        return [partes[0], partes[1]];
+      })
+      .filter(Boolean);
+  }
+
+  function pastasDoElemento(elemento) {
+    const nomes = [];
+    let pai = elemento.parentElement;
+
+    while (pai) {
+      if (normalizar(pai.localName) === "FOLDER") {
+        const nome = pai.querySelector(":scope > *");
+        const elementos = pai.children;
+
+        for (const filho of elementos) {
+          if (normalizar(filho.localName) === "NAME") {
+            const valor = filho.textContent.trim();
+            if (valor) nomes.push(valor);
+            break;
+          }
+        }
+      }
+
+      pai = pai.parentElement;
+    }
+
+    return nomes;
+  }
+
+  async function lerAlimentadores(arquivo) {
+    mensagem.textContent =
+      "Lendo KMZ municipal: " + arquivo.name;
+
+    const buffer = await arquivo.arrayBuffer();
+    const zip = window.fflate.unzipSync(new Uint8Array(buffer));
+
+    const nomesKml = Object.keys(zip).filter(
+      nome => nome.toLowerCase().endsWith(".kml")
+    );
+
+    if (!nomesKml.length) {
+      throw new Error("Nenhum arquivo KML encontrado em " + arquivo.name);
+    }
+
+    const alimentadores = [];
+
+    for (const nomeKml of nomesKml) {
+      const textoKml = window.fflate.strFromU8(zip[nomeKml]);
+
+      const documento = new DOMParser().parseFromString(
+        textoKml,
+        "application/xml"
+      );
+
+      if (documento.querySelector("parsererror")) {
+        throw new Error("KML inválido em " + arquivo.name);
+      }
+
+      const placemarks = Array.from(
+        documento.getElementsByTagNameNS("*", "Placemark")
+      );
+
+      for (const placemark of placemarks) {
+        const atributos = {};
+
+        const simples = placemark.getElementsByTagNameNS(
+          "*",
+          "SimpleData"
+        );
+
+        for (const item of simples) {
+          const chave = item.getAttribute("name");
+          if (chave) atributos[chave] = item.textContent.trim();
+        }
+
+        const dados = placemark.getElementsByTagNameNS("*", "Data");
+
+        for (const item of dados) {
+          const chave = item.getAttribute("name");
+          const valor = item.getElementsByTagNameNS("*", "value")[0];
+
+          if (chave && valor) {
+            atributos[chave] = valor.textContent.trim();
+          }
+        }
+
+        const tipo = extrairValor(atributos, ["Tipo"]);
+
+        if (normalizar(tipo) !== "SEGMENTO") {
+          continue;
+        }
+
+        const codigo = extrairValor(atributos, [
+          "Alimentador",
+          "COD_ALIM",
+          "Cod_Alim",
+          "Codigo_Alimentador"
+        ]);
+
+        const subestacao = extrairValor(atributos, [
+          "Subestacao",
+          "Subestação",
+          "COD_SUB",
+          "Cod_Sub"
+        ]);
+
+        const linhas = Array.from(
+          placemark.getElementsByTagNameNS("*", "LineString")
+        );
+
+        const partes = linhas
+          .map(coordenadasLinha)
+          .filter(coordenadas => coordenadas.length >= 2);
+
+        if (!partes.length) continue;
+
+        if (!codigo) {
+          throw new Error(
+            "Segmento sem código de alimentador no arquivo " +
+            arquivo.name
+          );
+        }
+
+        if (!subestacao) {
+          throw new Error(
+            "Segmento sem subestação identificada no arquivo " +
+            arquivo.name
+          );
+        }
+
+        alimentadores.push({
+          codigo,
+          subestacao,
+          geometria: {
+            type: "MultiLineString",
+            coordinates: partes
+          },
+          atributos_originais: atributos
+        });
+      }
+    }
+
+    if (!alimentadores.length) {
+      throw new Error(
+        "Nenhum segmento com Tipo=segmento encontrado em " +
+        arquivo.name
+      );
+    }
+
+    return alimentadores;
+  }
+
+  try {
+    let totalArquivos = 0;
+    let totalSegmentos = 0;
+    let totalGrupos = 0;
+
+    for (let indice = 0; indice < arquivos.length; indice++) {
+      const arquivo = arquivos[indice];
+
+      if (!arquivo.name.toLowerCase().endsWith(".kmz")) {
+        throw new Error("Arquivo não está no formato KMZ: " + arquivo.name);
+      }
 
       mensagem.textContent =
-        "Enviando arquivo estadual " +
-        (i + 1) +
-        " de 4: " +
-        arquivo.name;
+        "Arquivo " + (indice + 1) + " de " + arquivos.length +
+        ": lendo " + arquivo.name;
+
+      const alimentadores = await lerAlimentadores(arquivo);
 
       const nome = arquivo.name.replace(/[^\w.-]/g, "_");
 
       const caminho =
-        "estadual/" +
+        "municipal/" +
         Date.now() +
         "_" +
-        i +
+        indice +
         "_" +
         nome;
 
-      const upload = await supabaseClient
-        .storage
+      const upload = await supabaseClient.storage
         .from("arquivos-bdgd")
         .upload(caminho, arquivo, {
           contentType: "application/vnd.google-earth.kmz",
@@ -2509,94 +2726,99 @@ restaurarSessao().catch(erro => {
 
       if (upload.error) {
         throw new Error(
-          "Erro ao enviar " +
-          arquivo.name +
-          ": " +
-          upload.error.message
+          "Erro ao enviar " + arquivo.name + ": " + upload.error.message
         );
       }
 
-      arquivosParaImportar.push({
-        storage_path: caminho,
-        storage_bucket: "arquivos-bdgd",
-        origem: "estadual"
-      });
-    }
-
-    if (arquivoSantoAngelo) {
-      mensagem.textContent =
-        "Enviando BDGD de Santo Ângelo...";
-
-      const nome = arquivoSantoAngelo.name.replace(
-        /[^\w.-]/g,
-        "_"
-      );
-
-      const caminho =
-        "municipal/" +
-        Date.now() +
-        "_santo_angelo_" +
-        nome;
-
-      const upload = await supabaseClient
-        .storage
-        .from("arquivos-bdgd")
-        .upload(caminho, arquivoSantoAngelo, {
-          contentType: "application/vnd.google-earth.kmz",
-          upsert: false
-        });
-
-      if (upload.error) {
-        throw new Error(
-          "Erro ao enviar BDGD de Santo Ângelo: " +
-          upload.error.message
-        );
-      }
-
-      arquivosParaImportar.push({
-        storage_path: caminho,
-        storage_bucket: "arquivos-bdgd",
-        origem: "municipal"
-      });
-    }
-
-    mensagem.textContent =
-      "Arquivos enviados. Iniciando processamento da BDGD...";
-
-    const resultado = await supabaseClient.functions.invoke(
-      "importar-bdgd",
-      {
-        body: {
-          arquivos: arquivosParaImportar
+      const inicio = await supabaseClient.functions.invoke(
+        "importar-bdgd",
+        {
+          body: {
+            acao: "iniciar",
+            arquivo: {
+              storage_path: caminho,
+              storage_bucket: "arquivos-bdgd",
+              origem: "municipal",
+              nome_arquivo: arquivo.name
+            }
+          }
         }
-      }
-    );
-
-    if (resultado.error) {
-      throw new Error(resultado.error.message);
-    }
-
-    if (!resultado.data?.sucesso) {
-      throw new Error(
-        resultado.data?.erro ||
-        "A importação não foi concluída."
       );
+
+      const dadosInicio = verificarResposta(
+        inicio,
+        "Erro ao iniciar " + arquivo.name
+      );
+
+      const importacaoId = dadosInicio.importacao_id;
+
+      const tamanhoLote = 100;
+      const totalLotes = Math.ceil(
+        alimentadores.length / tamanhoLote
+      );
+
+      for (let lote = 0; lote < totalLotes; lote++) {
+        const inicioLote = lote * tamanhoLote;
+
+        const registros = alimentadores.slice(
+          inicioLote,
+          inicioLote + tamanhoLote
+        );
+
+        mensagem.textContent =
+          "Arquivo " + (indice + 1) + " de " + arquivos.length +
+          " | Lote " + (lote + 1) + " de " + totalLotes +
+          " | " + arquivo.name;
+
+        const respostaLote = await supabaseClient.functions.invoke(
+          "importar-bdgd",
+          {
+            body: {
+              acao: "lote",
+              importacao_id: importacaoId,
+              numero_lote: lote + 1,
+              alimentadores: registros
+            }
+          }
+        );
+
+        verificarResposta(
+          respostaLote,
+          "Erro no lote " + (lote + 1)
+        );
+      }
+
+      mensagem.textContent =
+        "Consolidando rede do arquivo " + arquivo.name + "...";
+
+      const finalizacao = await supabaseClient.functions.invoke(
+        "importar-bdgd",
+        {
+          body: {
+            acao: "finalizar",
+            importacao_id: importacaoId,
+            total_lotes: totalLotes
+          }
+        }
+      );
+
+      const dadosFinalizacao = verificarResposta(
+        finalizacao,
+        "Erro ao finalizar " + arquivo.name
+      );
+
+      totalArquivos++;
+      totalSegmentos += alimentadores.length;
+      totalGrupos += Number(dadosFinalizacao.alimentadores || 0);
     }
-
-    const resultados = resultado.data.resultados || [];
-
-    const total = resultados.reduce(
-      (soma, item) =>
-        soma + Number(item.alimentadores || 0),
-      0
-    );
 
     mensagem.textContent =
-      "Processamento concluído! " +
-      "Arquivos processados: " +
-      resultados.length +
-      " | Alimentadores registrados: " +
-      total;
+      "Importação concluída com sucesso! " +
+      "Arquivos municipais: " + totalArquivos +
+      " | Segmentos enviados: " + totalSegmentos +
+      " | Grupos de alimentadores consolidados: " + totalGrupos;
+
+    alert(mensagem.textContent);
 
   } catch (erro) {
     console.error("Erro na importação BDGD:", erro);
@@ -2605,13 +2827,12 @@ restaurarSessao().catch(erro => {
       "Falha na importação: " +
       (erro instanceof Error ? erro.message : String(erro));
 
+    alert(mensagem.textContent);
+
   } finally {
     botao.disabled = false;
   }
 }
-          
-
-
 
 
     
