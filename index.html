@@ -2835,6 +2835,153 @@ restaurarSessao().catch(erro => {
 }
 
 
+async function enviarArquivosOperacionais() {
+  const seletor = document.getElementById("municipioImportacao");
+  const campoArquivo = document.getElementById("arquivoOperacional");
+  const mensagem = document.getElementById("mensagemImportacao");
+
+  const municipioId = seletor?.value;
+  const arquivo = campoArquivo?.files?.[0];
+
+  if (!municipioId) {
+    mensagem.textContent = "Selecione o município.";
+    return;
+  }
+
+  if (!arquivo) {
+    mensagem.textContent = "Selecione o arquivo KMZ operacional.";
+    return;
+  }
+
+  if (!arquivo.name.toLowerCase().endsWith(".kmz")) {
+    mensagem.textContent = "Selecione um arquivo com extensão KMZ.";
+    return;
+  }
+
+  const botoes = document.querySelectorAll(
+    'button[onclick="enviarArquivosOperacionais()"]'
+  );
+
+  botoes.forEach((botao) => {
+    botao.disabled = true;
+    botao.textContent = "ENVIANDO...";
+  });
+
+  try {
+    mensagem.textContent = "Verificando a BDGD estadual concluída...";
+
+    const { data: importacoes, error: erroBDGD } =
+      await supabaseClient
+        .from("importacoes_bdgd")
+        .select("id, created_at")
+        .eq("status", "concluido")
+        .order("created_at", { ascending: false })
+        .limit(1);
+
+    if (erroBDGD) throw erroBDGD;
+
+    if (!importacoes || importacoes.length === 0) {
+      throw new Error(
+        "Nenhuma importação BDGD concluída foi encontrada."
+      );
+    }
+
+    const arquivoBDGDId = importacoes[0].id;
+
+    const nomeSeguro = arquivo.name
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-zA-Z0-9._-]/g, "_");
+
+    const caminho =
+      municipioId + "/" + Date.now() + "_" + nomeSeguro;
+
+    mensagem.textContent =
+      "Enviando arquivo KMZ para o armazenamento...";
+
+    const { error: erroUpload } = await supabaseClient
+      .storage
+      .from("arquivos-kmz")
+      .upload(caminho, arquivo, {
+        contentType: "application/vnd.google-earth.kmz",
+        cacheControl: "3600",
+        upsert: false
+      });
+
+    if (erroUpload) {
+      throw new Error(
+        "Falha ao enviar o arquivo ao Storage: " +
+        erroUpload.message
+      );
+    }
+
+    mensagem.textContent =
+      "Arquivo enviado. Iniciando leitura dos dispositivos...";
+
+    const { data, error: erroImportacao } =
+      await supabaseClient.functions.invoke(
+        "importar-kmz",
+        {
+          body: {
+            municipio_id: municipioId,
+            storage_path: caminho,
+            storage_bucket: "arquivos-kmz",
+            arquivo_bdgd_id: arquivoBDGDId
+          }
+        }
+      );
+
+    if (erroImportacao) {
+      throw new Error(erroImportacao.message);
+    }
+
+    if (!data?.sucesso) {
+      throw new Error(
+        data?.erro || "A importação não foi concluída."
+      );
+    }
+
+    mensagem.textContent =
+      "Importação realizada com sucesso! " +
+      "Dispositivos: " + data.equipamentos_importados +
+      " | Sem número operativo: " +
+      data.equipamentos_sem_numero_operativo +
+      " | Aguardando associação espacial.";
+
+    alert(
+      "KMZ operacional importado!\n\n" +
+      "Município: " + data.municipio + "\n" +
+      "Dispositivos importados: " +
+      data.equipamentos_importados + "\n" +
+      "Com tipo: " + data.equipamentos_com_tipo + "\n" +
+      "Sem tipo: " + data.equipamentos_sem_tipo + "\n" +
+      "Sem número operativo: " +
+      data.equipamentos_sem_numero_operativo + "\n\n" +
+      "Próxima etapa: associação espacial."
+    );
+
+    campoArquivo.value = "";
+
+    if (typeof carregarArquivosKMZ === "function") {
+      await carregarArquivosKMZ();
+    }
+
+  } catch (erro) {
+    console.error("Erro ao importar KMZ operacional:", erro);
+
+    mensagem.textContent =
+      "Erro na importação: " + erro.message;
+
+    alert("Erro na importação:\n\n" + erro.message);
+
+  } finally {
+    botoes.forEach((botao) => {
+      botao.disabled = false;
+      botao.textContent = "IMPORTAR DISPOSITIVOS";
+    });
+  }
+}
+
     
     async function carregarArquivosKMZ() {
   const lista = document.getElementById("listaArquivosKMZ");
